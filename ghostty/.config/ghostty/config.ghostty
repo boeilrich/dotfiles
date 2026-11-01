@@ -1,14 +1,14 @@
 language = de
 
-font-family = "Monaspace Neon NF"
-font-size = 12
+font-family = "JetBrains Mono"
+font-size = 14
 
-window-padding-x = 6
-window-padding-y = 6
+window-padding-x = 10 
+window-padding-y = 10 
 window-padding-balance = true
 
-window-width = 200 
-window-height = 60 
+window-width = 120 
+window-height = 36 
 
 window-vsync = true
 confirm-close-surface = false
@@ -21,8 +21,8 @@ clipboard-trim-trailing-spaces = true
 
 right-click-action = ignore
 
-shell-integration = fish
-shell-integration-features = no-cursor,ssh-env,ssh-terminfo
+shell-integration = zsh
+shell-integration-features = ssh-env,ssh-terminfo
 
 keybind = ctrl+shift+1=goto_tab:1
 keybind = ctrl+shift+2=goto_tab:2

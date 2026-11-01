@@ -1,0 +1,3 @@
+[user]
+	email = bo.eilrich@studium.uni-hamburg.de
+	signingkey = ~/.ssh/gitlab_uni_rrz_ed25519

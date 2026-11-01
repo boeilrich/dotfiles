@@ -1,28 +1,17 @@
 [user]
-	name = Bo Eilrich
-	email = git@eilrich.dev
-	signingkey = ~/.ssh/personal_ed25519
+    name = Bo Eilrich
+    useConfigOnly = true
 
 [init]
-	defaultBranch = main
+    defaultBranch = main
 
 [core]
-	editor = nvim
-	autocrlf = input
-	whitespace = trailing-space,space-before-tab
-
-[color]
-	ui = auto
-
-[pull]
-	rebase = true
+    editor = nvim
 
 [rebase]
-	autosetuprebase = always
 	autoStash = true
 
 [push]
-	default = simple
 	autoSetupRemote = true
 
 [merge]
@@ -44,8 +33,8 @@
 [rerere]
 	enabled = true
 
-[url "git@github.com:"]
-	insteadOf = https://github.com/
+[commit]
+    gpgsign = true
 
 [gpg]
 	format = ssh
@@ -53,5 +42,32 @@
 [gpg "ssh"]
 	allowedSignersFile = ~/.ssh/allowed_signers
 
-[commit]
-    gpgsign = true
+[url "git@github.com:"]
+    insteadOf = https://github.com/
+[url "git@gitlab.com:"]
+    insteadOf = https://gitlab.com/
+[url "git@git.informatik.uni-hamburg.de:"]
+    insteadOf = https://git.informatik.uni-hamburg.de/
+[url "git@gitlab.rrz.uni-hamburg.de:"]
+    insteadOf = https://gitlab.rrz.uni-hamburg.de/
+
+[includeIf "hasconfig:remote.*.url:git@github.com:*/**"]
+    path = ~/.config/git/github
+[includeIf "hasconfig:remote.*.url:https://github.com/**"]
+    path = ~/.config/git/github
+
+[includeIf "hasconfig:remote.*.url:git@gitlab.com:*/**"]
+    path = ~/.config/git/gitlab
+[includeIf "hasconfig:remote.*.url:https://gitlab.com/**"]
+    path = ~/.config/git/gitlab
+
+[includeIf "hasconfig:remote.*.url:git@git.informatik.uni-hamburg.de:*/**"]
+    path = ~/.config/git/uni-informatik
+[includeIf "hasconfig:remote.*.url:https://git.informatik.uni-hamburg.de/**"]
+    path = ~/.config/git/uni-informatik
+
+[includeIf "hasconfig:remote.*.url:git@gitlab.rrz.uni-hamburg.de:*/**"]
+    path = ~/.config/git/uni-rrz
+[includeIf "hasconfig:remote.*.url:https://gitlab.rrz.uni-hamburg.de/**"]
+    path = ~/.config/git/uni-rrz
+

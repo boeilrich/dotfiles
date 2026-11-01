@@ -1,0 +1,3 @@
+[user]
+	email = git@eilrich.dev
+	signingkey = ~/.ssh/github_ed25519

@@ -1,0 +1,5 @@
+[user]
+	email = git@eilrich.dev
+	signingkey = ~/.ssh/gitlab_ed25519
+
+
