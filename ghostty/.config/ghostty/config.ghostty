@@ -1,6 +1,6 @@
 language = de
 
-font-family = "JetBrains Mono"
+font-family = "Hack Nerd Font Mono"
 font-size = 14
 
 window-padding-x = 10 
@@ -39,4 +39,4 @@ keybind = cmd+w=ignore
 custom-shader = ./shaders/cursor_sweep.glsl
 custom-shader-animation = always
 
-config-file = themes/catppuccin-gruvbox
+config-file = themes/monokai-pro
