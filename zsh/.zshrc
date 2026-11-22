@@ -1,16 +1,10 @@
-typeset -U path fpath
-
-export EDITOR=nvim
-export VISUAL=nvim
-
 setopt INTERACTIVE_COMMENTS
-command -v fzf >/dev/null && source <(fzf --zsh)
 
 # History
 HISTFILE="$HOME/.zsh_history"
 HISTSIZE=50000
 SAVEHIST=50000
-setopt HIST_IGNORE_ALL_DUPS 
+setopt HIST_IGNORE_ALL_DUPS
 setopt SHARE_HISTORY
 setopt HIST_IGNORE_SPACE
 setopt HIST_REDUCE_BLANKS
@@ -39,12 +33,6 @@ bindkey '^[[3;5~' kill-word          # Ctrl+Delete
 # Completion
 bindkey '^[[Z' reverse-menu-complete # Shift+Tab
 
-# Path
-export PATH="$HOME/.local/bin:$PATH"
-export PATH="$HOME/.opencode/bin:$PATH"
-
-[[ -f $HOME/.cargo/env ]] && . "$HOME/.cargo/env"
-
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
@@ -53,7 +41,10 @@ export NVM_DIR="$HOME/.nvm"
 fpath=("$HOME/.docker/completions" $fpath)
 
 # Autocompletion
-autoload -Uz compinit && compinit
+mkdir -p "$HOME/.cache/zsh/compcache"
+autoload -Uz compinit
+
+if [[ -n ${ZDOTDIR:-$HOME}/.zcompdump(#qN.mh+24) ]]; then compinit; else compinit -C; fi
 zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
 zstyle ':completion:*' completer _complete _approximate
@@ -61,6 +52,8 @@ zstyle ':completion:*' special-dirs true
 
 zstyle ':completion:*' use-cache yes
 zstyle ':completion:*' cache-path "$HOME/.cache/zsh/compcache"
+
+command -v fzf >/dev/null && source <(fzf --zsh)
 
 # SSH agent: keep a working agent (forwarded, desktop); otherwise use the systemd user agent if it's running
 if [[ ! -S $SSH_AUTH_SOCK && -S $XDG_RUNTIME_DIR/ssh-agent.socket ]]; then
