@@ -1,14 +1,15 @@
 language = de
 
-font-family = "Hack Nerd Font Mono"
+font-family = "JetBrains Mono"
 font-size = 14
+font-style = "Bold"
 
 window-padding-x = 10 
 window-padding-y = 10 
 window-padding-balance = true
 
-window-width = 120 
-window-height = 36 
+window-width = 135
+window-height = 40 
 
 window-vsync = true
 confirm-close-surface = false

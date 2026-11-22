@@ -27,10 +27,6 @@ require("lazy").setup({
         enabled = false,
     },
 
-    install = {
-        colorscheme = { Theme },
-    },
-
     change_detection = {
         enabled = false,
         notification = false,
