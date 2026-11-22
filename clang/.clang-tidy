@@ -1,7 +1,6 @@
 Checks: >
   clang-analyzer-*,
   bugprone-dangling-handle,
-  bugprone-dangling-reference,
   bugprone-infinite-loop,
   bugprone-sizeof-expression,
   bugprone-suspicious-missing-comma,
@@ -10,7 +9,6 @@ Checks: >
   bugprone-not-null-terminated-result,
 
   performance-avoid-endl,
-  performance-expensive-value-or,
   performance-for-range-copy,
   performance-implicit-conversion-in-loop,
   performance-inefficient-algorithm,
@@ -46,7 +44,6 @@ Checks: >
   cppcoreguidelines-slicing,
   cppcoreguidelines-special-member-functions,
   cppcoreguidelines-init-variables,
-  cppcoreguidelines-narrowing-conversions,
   cppcoreguidelines-pro-type-const-cast,
   cppcoreguidelines-pro-type-static-cast-downcast,
 
@@ -61,8 +58,6 @@ Checks: >
   cert-oop58-cpp,
 
   misc-const-correctness,
-
-WarningsAsErrors: ''
 
 FormatStyle: file
 

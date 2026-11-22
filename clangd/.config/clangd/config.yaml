@@ -1,0 +1,38 @@
+# User-level clangd config (~/.config/clangd/config.yaml). Project .clangd files override it.
+# Mirrors the flags in nvim/lua/lsp/clangd.lua where clangd has a YAML equivalent.
+# YAML has no equivalent for --completion-style, --pch-storage or --clang-tidy, so those stay flag-only.
+
+CompileFlags:
+  # GCC-only flags that clang rejects when a project is built with GCC
+  Remove: [-fmodules-ts, -fno-canonical-system-headers, -mno-direct-extern-access]
+
+Diagnostics:
+  UnusedIncludes: Strict
+  MissingIncludes: Strict
+  Includes:
+    # Umbrella headers that Strict would otherwise flag; add more as warnings show up
+    IgnoreHeader: ['.*/glad/.*', '.*/GLFW/.*', '.*/vulkan/.*']
+
+Index:
+  Background: Build # --background-index
+
+Completion:
+  AllScopes: true # --all-scopes-completion
+  HeaderInsertion: IWYU # --header-insertion=iwyu
+  ArgumentLists: FullPlaceholders
+
+Hover:
+  ShowAKA: true
+
+InlayHints:
+  BlockEnd: true # the only hint that is off by default
+
+---
+# Third-party, generated and dependency code: no diagnostics, and don't spend time running clang-tidy on it
+If:
+  PathMatch: .*/(third_party|vendor|generated|external|node_modules|\.cargo)/.*|.*/build[^/]*/(_deps|generated)/.*
+
+Diagnostics:
+  Suppress: '*'
+  ClangTidy:
+    Remove: '*'
