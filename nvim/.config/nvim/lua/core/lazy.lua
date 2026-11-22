@@ -38,13 +38,14 @@ require("lazy").setup({
             reset = true,
 
             disabled_plugins = {
+                "gzip",
+                "rplugin",
                 "tarPlugin",
                 "tohtml",
                 "tutor",
                 "zipPlugin",
                 "netrw",
                 "netrwPlugin",
-                "editorconfig",
             },
         }
     }
