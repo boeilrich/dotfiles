@@ -1,16 +1,8 @@
-local capabilities = require("blink.cmp").get_lsp_capabilities()
-
 vim.lsp.config("rust_analyzer", {
-    capabilities = capabilities,
-
     settings = {
         ["rust-analyzer"] = {
             check = {
                 command = "clippy",
-            },
-
-            cargo = {
-                features = "all",
             },
 
             imports = {
@@ -25,7 +17,7 @@ vim.lsp.config("rust_analyzer", {
                     enable = "always",
                 },
                 lifetimeElisionHints = {
-                    enable = "always",
+                    enable = "skip_trivial",
                     useParameterNames = true,
                 },
                 discriminantHints = {
@@ -35,5 +27,3 @@ vim.lsp.config("rust_analyzer", {
         },
     },
 })
-
-vim.lsp.enable("rust_analyzer")

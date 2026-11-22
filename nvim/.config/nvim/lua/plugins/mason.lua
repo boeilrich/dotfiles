@@ -1,26 +1,14 @@
 return {
-    {
-        "mason-org/mason.nvim",
-        cmd = { "Mason", "MasonInstall", "MasonUpdate", "MasonUninstall" },
-        opts = {},
-    },
-    {
-        "mason-org/mason-lspconfig.nvim",
-        event = "BufReadPost",
-        dependencies = {
-            "mason-org/mason.nvim",
-            "neovim/nvim-lspconfig",
-        },
-        config = function()
-            require("lsp.config")
-            require("mason-lspconfig").setup({
-                ensure_installed = {
-                    "rust_analyzer",
-                    "clangd",
-                    "lua_ls",
-                    "glsl_analyzer"
-                },
-            })
-        end,
-    },
+	-- must load at startup: it puts mason/bin on PATH and nvim-lspconfig ships the default server configs
+	{ "mason-org/mason.nvim", lazy = false, opts = {} },
+	{ "neovim/nvim-lspconfig", lazy = false },
+	{
+		"mason-org/mason-lspconfig.nvim",
+		event = "VeryLazy", -- install-only, not needed before the first server starts
+		dependencies = { "mason-org/mason.nvim", "neovim/nvim-lspconfig" },
+		opts = {
+			automatic_enable = false,
+			ensure_installed = { "lua_ls", "glsl_analyzer" },
+		},
+	},
 }

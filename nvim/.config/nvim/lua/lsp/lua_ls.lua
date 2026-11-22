@@ -1,8 +1,4 @@
-local capabilities = require("blink.cmp").get_lsp_capabilities()
-
 vim.lsp.config("lua_ls", {
-    capabilities = capabilities,
-
     settings = {
         Lua = {
             diagnostics = {
@@ -19,5 +15,3 @@ vim.lsp.config("lua_ls", {
         },
     },
 })
-
-vim.lsp.enable("lua_ls")

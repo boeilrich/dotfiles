@@ -1,5 +1,3 @@
-require("core.autocommands")
-
 -- Line numbers
 vim.opt.number = true
 vim.opt.relativenumber = true
@@ -8,7 +6,6 @@ vim.opt.relativenumber = true
 vim.opt.tabstop = 4
 vim.opt.shiftwidth = 4
 vim.opt.expandtab = true
-vim.opt.smartindent = true
 
 -- Search
 vim.opt.ignorecase = true
@@ -40,7 +37,11 @@ vim.g.loaded_node_provider = 0
 vim.g.loaded_perl_provider = 0
 
 -- Misc
+vim.opt.updatetime = 250
+vim.opt.timeoutlen = 300
 vim.g.loaded_matchit = 1
 vim.g.loaded_matchparen = 1
 vim.opt.mouse = ""
 vim.opt.clipboard = "unnamedplus"
+
+vim.g.autoformat = true
