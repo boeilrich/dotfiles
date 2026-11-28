@@ -3,8 +3,8 @@ language = de
 
 font-family = "JetBrains Mono"
 font-size = 14
-font-style = "Bold"
-font-style-italic = "Bold Italic"
+font-style = "SemiBold"
+font-style-italic = "SemiBold Italic"
 
 # Window
 window-width = 135
