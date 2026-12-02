@@ -74,21 +74,34 @@ return {
 					local hints = counts[vim.diagnostic.severity.HINT] or 0
 
 					local diag_parts = {}
+					local icons = vim.diagnostic.config().signs.text
 
 					if errors > 0 then
-						table.insert(diag_parts, "%#DiagnosticError# " .. errors)
+						table.insert(
+							diag_parts,
+							"%#DiagnosticError#" .. icons[vim.diagnostic.severity.ERROR] .. " " .. errors
+						)
 					end
 
 					if warnings > 0 then
-						table.insert(diag_parts, "%#DiagnosticWarn# " .. warnings)
+						table.insert(
+							diag_parts,
+							"%#DiagnosticWarn#" .. icons[vim.diagnostic.severity.WARN] .. " " .. warnings
+						)
 					end
 
 					if info > 0 then
-						table.insert(diag_parts, "%#DiagnosticInfo# " .. info)
+						table.insert(
+							diag_parts,
+							"%#DiagnosticInfo#" .. icons[vim.diagnostic.severity.INFO] .. " " .. info
+						)
 					end
 
 					if hints > 0 then
-						table.insert(diag_parts, "%#DiagnosticHint#󰌵 " .. hints)
+						table.insert(
+							diag_parts,
+							"%#DiagnosticHint#" .. icons[vim.diagnostic.severity.HINT] .. " " .. hints
+						)
 					end
 
 					diagnostics = table.concat(diag_parts, " ")

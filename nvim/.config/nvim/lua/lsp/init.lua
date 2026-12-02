@@ -4,7 +4,15 @@ vim.diagnostic.config({
         prefix = "●"
     },
     severity_sort = true,
-    signs = true,
+    -- also read by the statusline
+    signs = {
+        text = {
+            [vim.diagnostic.severity.ERROR] = "",
+            [vim.diagnostic.severity.WARN] = "",
+            [vim.diagnostic.severity.INFO] = "",
+            [vim.diagnostic.severity.HINT] = "󰌵",
+        },
+    },
     underline = true,
     update_in_insert = false,
 })
