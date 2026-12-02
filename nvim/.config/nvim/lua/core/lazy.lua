@@ -23,6 +23,11 @@ require("lazy").setup({
         { import = "plugins" },
     },
 
+    ui = {
+        border = "single",
+        backdrop = 100,
+    },
+
     rocks = {
         enabled = false,
     },

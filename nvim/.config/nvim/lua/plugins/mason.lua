@@ -1,6 +1,6 @@
 return {
 	-- must load at startup: it puts mason/bin on PATH and nvim-lspconfig ships the default server configs
-	{ "mason-org/mason.nvim", lazy = false, opts = {} },
+	{ "mason-org/mason.nvim", lazy = false, opts = { ui = { backdrop = 100 } } },
 	{ "neovim/nvim-lspconfig", lazy = false },
 	{
 		"mason-org/mason-lspconfig.nvim",

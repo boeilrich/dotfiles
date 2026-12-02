@@ -13,6 +13,7 @@ return {
 		},
 		opts = {
 			defaults = {
+				borderchars = { "─", "│", "─", "│", "┌", "┐", "┘", "└" },
 				file_ignore_patterns = {
 					"%.git/",
 				},
