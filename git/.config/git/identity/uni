@@ -1,0 +1,3 @@
+[user]
+    email = "bo.eilrich@studium.uni-hamburg.de"
+    signingkey = ~/.ssh/uni_ed25519.pub
