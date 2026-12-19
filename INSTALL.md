@@ -183,18 +183,18 @@ this repo (`~/.zshrc`, `~/.zshenv`). Each is skipped if already present.
    blink.cmp is compiled here with cargo.
 6. Run `install/nvim-bootstrap.lua` in headless neovim:
    * install the **22 treesitter parsers** and verify they are all installed;
-   * refresh the Mason registry, then install the **12 Mason packages** below.
+   * refresh the Mason registry, then install the **13 Mason packages** below.
 7. Restore `lazy-lock.json` if it changed.
 
 **Treesitter parsers (22)**, from `plugins/treesitter.lua`:
 `rust c cpp lua python javascript typescript tsx sql json xml yaml toml glsl markdown markdown_inline bash zsh vim vimdoc cmake make`
 
-**Mason packages (12)**:
+**Mason packages (13)**:
 
 | Source                              | Packages                                                                                     |
 |-------------------------------------|----------------------------------------------------------------------------------------------|
 | LSP servers, from `plugins/mason.lua` | `lua-language-server` `glsl_analyzer` `basedpyright` `ruff` `typescript-language-server` `biome` `bash-language-server` `taplo` `neocmakelsp` |
-| Tools, from `EXTRA_MASON_PACKAGES`  | `stylua` `shellcheck` `shfmt`                                                                |
+| Tools, from `EXTRA_MASON_PACKAGES`  | `stylua` `shellcheck` `shfmt` `gersemi`                                                      |
 
 The server list is read from the neovim config, not duplicated in the installer, so adding a
 server to `mason.lua` is enough. The installer needs `npm` and `python` for some of them, which

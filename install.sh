@@ -57,7 +57,7 @@ readonly COMMIT_MONO_URL="https://github.com/eigilnikolajsen/commit-mono/release
 # in nvim/.config/nvim/lua/plugins/mason.lua, which stays the single source of truth.
 # (Handed to install/nvim-bootstrap.lua as $MASON_TOOLS; the constant has another name because a
 # read-only variable cannot be assigned in a command prefix.)
-readonly EXTRA_MASON_PACKAGES="stylua shellcheck shfmt"
+readonly EXTRA_MASON_PACKAGES="stylua shellcheck shfmt gersemi"
 
 # Components in the order the picker lists them, and the order they must be installed in
 # (a component's requirements come before it).

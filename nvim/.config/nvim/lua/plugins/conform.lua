@@ -26,8 +26,17 @@ return {
 				javascriptreact = js,
 				typescript = js,
 				typescriptreact = js,
+				cmake = { "gersemi" },
 				c = { "clang-format" },
 				cpp = { "clang-format" },
+			},
+			formatters = {
+				gersemi = {
+					prepend_args = function(self, ctx)
+						-- a project's own .gersemirc decides the width
+						return self:cwd(ctx) and {} or { "--line-length", "120" }
+					end,
+				},
 			},
 			-- anything without a formatter above falls back to the LSP
 			format_on_save = function()

@@ -34,6 +34,8 @@ require("lsp.basedpyright")
 require("lsp.ruff")
 require("lsp.ts_ls")
 require("lsp.bashls")
+require("lsp.taplo")
+require("lsp.neocmake")
 
 vim.lsp.enable({
 	"clangd",
