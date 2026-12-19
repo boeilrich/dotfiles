@@ -1,30 +1,30 @@
 vim.diagnostic.config({
-    virtual_text = {
-        current_line = true,
-        prefix = "●"
-    },
-    severity_sort = true,
-    -- also read by the statusline
-    signs = {
-        text = {
-            [vim.diagnostic.severity.ERROR] = "",
-            [vim.diagnostic.severity.WARN] = "",
-            [vim.diagnostic.severity.INFO] = "",
-            [vim.diagnostic.severity.HINT] = "󰌵",
-        },
-    },
-    underline = true,
-    update_in_insert = false,
+	virtual_text = {
+		current_line = true,
+		prefix = "●",
+	},
+	severity_sort = true,
+	-- also read by the statusline
+	signs = {
+		text = {
+			[vim.diagnostic.severity.ERROR] = "",
+			[vim.diagnostic.severity.WARN] = "",
+			[vim.diagnostic.severity.INFO] = "",
+			[vim.diagnostic.severity.HINT] = "󰌵",
+		},
+	},
+	underline = true,
+	update_in_insert = false,
 })
 
 -- merged at client start so blink.cmp stays lazy; pcall: a broken blink build must not break LSP
 vim.lsp.config("*", {
-    before_init = function(params)
-        local ok, blink = pcall(require, "blink.cmp")
-        if ok then
-            params.capabilities = blink.get_lsp_capabilities(params.capabilities)
-        end
-    end,
+	before_init = function(params)
+		local ok, blink = pcall(require, "blink.cmp")
+		if ok then
+			params.capabilities = blink.get_lsp_capabilities(params.capabilities)
+		end
+	end,
 })
 
 require("lsp.clangd")

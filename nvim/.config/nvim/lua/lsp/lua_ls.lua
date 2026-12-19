@@ -1,17 +1,17 @@
 vim.lsp.config("lua_ls", {
-    settings = {
-        Lua = {
-            diagnostics = {
-                globals = { "vim" }
-            },
+	settings = {
+		Lua = {
+			diagnostics = {
+				globals = { "vim" },
+			},
 
-            workspace = {
-                checkThirdParty = false,
-            },
+			workspace = {
+				checkThirdParty = false,
+			},
 
-            telemetry = {
-                enable = false,
-            },
-        },
-    },
+			telemetry = {
+				enable = false,
+			},
+		},
+	},
 })
