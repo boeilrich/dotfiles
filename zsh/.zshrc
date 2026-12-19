@@ -44,7 +44,9 @@ fpath=("$HOME/.docker/completions" $fpath)
 mkdir -p "$HOME/.cache/zsh/compcache"
 autoload -Uz compinit
 
-if [[ -n ${ZDOTDIR:-$HOME}/.zcompdump(#qN.mh+24) ]]; then compinit; else compinit -C; fi
+# Full check only when the cache is older than a day; touch it, because compinit leaves an unchanged cache as it is
+zcompdump="${ZDOTDIR:-$HOME}/.zcompdump"
+if [ -n "$(find "$zcompdump" -mmin +1440 2>/dev/null)" ]; then compinit && touch "$zcompdump"; else compinit -C; fi
 zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
 zstyle ':completion:*' completer _complete _approximate
