@@ -1,3 +1,6 @@
+-- the project's own prettier if it has one, otherwise biome
+local js = { "prettier", "biome", stop_after_first = true }
+
 return {
 	{
 		"stevearc/conform.nvim",
@@ -18,6 +21,10 @@ return {
 				rust = { "rustfmt" },
 				python = { "ruff_organize_imports", "ruff_format" },
 				sh = { "shfmt" },
+				javascript = js,
+				javascriptreact = js,
+				typescript = js,
+				typescriptreact = js,
 				c = { "clang-format" },
 				cpp = { "clang-format" },
 			},
