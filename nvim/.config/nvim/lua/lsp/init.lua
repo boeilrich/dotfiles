@@ -30,5 +30,20 @@ vim.lsp.config("*", {
 require("lsp.clangd")
 require("lsp.rust_analyzer")
 require("lsp.lua_ls")
+require("lsp.basedpyright")
+require("lsp.ruff")
+require("lsp.ts_ls")
 
-vim.lsp.enable({ "clangd", "rust_analyzer", "lua_ls", "glsl_analyzer" })
+vim.lsp.enable({
+	"clangd",
+	"rust_analyzer",
+	"lua_ls",
+	"glsl_analyzer",
+	"basedpyright",
+	"ruff",
+	"ts_ls",
+	"biome", -- only attaches in projects with a biome config
+	"bashls",
+	"taplo",
+	"neocmake",
+})

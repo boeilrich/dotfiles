@@ -8,7 +8,17 @@ return {
 		dependencies = { "mason-org/mason.nvim", "neovim/nvim-lspconfig" },
 		opts = {
 			automatic_enable = false,
-			ensure_installed = { "lua_ls", "glsl_analyzer" },
+			ensure_installed = {
+				"lua_ls",
+				"glsl_analyzer",
+				"basedpyright",
+				"ruff",
+				"ts_ls",
+				"biome",
+				"bashls",
+				"taplo",
+				"neocmake",
+			},
 		},
 	},
 }

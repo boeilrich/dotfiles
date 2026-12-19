@@ -16,6 +16,8 @@ return {
 			formatters_by_ft = {
 				lua = { "stylua" },
 				rust = { "rustfmt" },
+				python = { "ruff_organize_imports", "ruff_format" },
+				sh = { "shfmt" },
 				c = { "clang-format" },
 				cpp = { "clang-format" },
 			},
