@@ -2,8 +2,8 @@
 .AppleDouble
 .LSOverride
 
-Icon
-
+# the name ends in a carriage return
+Icon[]
 
 ._*
 
