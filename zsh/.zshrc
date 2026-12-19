@@ -26,9 +26,9 @@ bindkey '^[[F' end-of-line
 bindkey '^[OF' end-of-line
 
 # Deletion
-bindkey '^[[3~'   delete-char        # Delete
-bindkey '^H'      backward-kill-word # Ctrl+Backspace
-bindkey '^[[3;5~' kill-word          # Ctrl+Delete
+bindkey '^[[3~' delete-char     # Delete
+bindkey '^H' backward-kill-word # Ctrl+Backspace
+bindkey '^[[3;5~' kill-word     # Ctrl+Delete
 
 # Completion
 bindkey '^[[Z' reverse-menu-complete # Shift+Tab
@@ -59,7 +59,7 @@ command -v fzf >/dev/null && source <(fzf --zsh)
 
 # SSH agent: keep a working agent (forwarded, desktop); otherwise use the systemd user agent if it's running
 if [ ! -S "$SSH_AUTH_SOCK" ] && [ -S "$XDG_RUNTIME_DIR/ssh-agent.socket" ]; then
-  export SSH_AUTH_SOCK=$XDG_RUNTIME_DIR/ssh-agent.socket
+    export SSH_AUTH_SOCK=$XDG_RUNTIME_DIR/ssh-agent.socket
 fi
 
 # Starship prompt
