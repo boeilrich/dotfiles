@@ -1,0 +1,31 @@
+# Ghostty version of the muted catppuccin-mocha overrides in nvim/.config/nvim/lua/plugins/themes.lua.
+# Greys, text and the red/green/yellow/mauve/teal accents are taken as they are.
+# Catppuccin has no real blue (its "blue" is a teal), so slot 4 is a new dusty blue
+# with the same softness and slot 6 gets the teal. Brights are a little lighter.
+
+background = #141417
+foreground = #e8dcc0
+cursor-color = #e8dcc0
+cursor-text = #141417
+selection-background = #565450
+selection-foreground = #e8dcc0
+
+# black / white row, taken from the nvim greys
+palette = 0=#494744
+palette = 8=#63615c
+palette = 7=#d6c9ab
+palette = 15=#e8dcc0
+
+palette = 1=#e8877f
+palette = 2=#b3c17e
+palette = 3=#dbb679
+palette = 4=#8cb6d0
+palette = 5=#dc9bab
+palette = 6=#94bdb2
+
+palette = 9=#ff978e
+palette = 10=#c5d589
+palette = 11=#f2c883
+palette = 12=#98cae9
+palette = 13=#f5abbd
+palette = 14=#9fd2c5
