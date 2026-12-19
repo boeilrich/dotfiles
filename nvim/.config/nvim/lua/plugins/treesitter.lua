@@ -4,8 +4,9 @@ return {
 		branch = "main",
 		event = "BufReadPost",
 		build = ":TSUpdate",
-		config = function()
-			require("nvim-treesitter").install({
+		-- also read by install.sh to install the parsers up front
+		opts = {
+			ensure_installed = {
 				"rust",
 				"c",
 				"cpp",
@@ -13,6 +14,7 @@ return {
 				"python",
 				"javascript",
 				"typescript",
+				"tsx",
 				"sql",
 				"json",
 				"xml",
@@ -26,7 +28,10 @@ return {
 				"vimdoc",
 				"cmake",
 				"make",
-			})
+			},
+		},
+		config = function(_, opts)
+			require("nvim-treesitter").install(opts.ensure_installed)
 		end,
 	},
 	{
