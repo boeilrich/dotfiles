@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(~/.ssh/*_ed25519)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)"
+    ]
+  }
+}
