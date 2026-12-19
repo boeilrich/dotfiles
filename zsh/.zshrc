@@ -56,7 +56,7 @@ zstyle ':completion:*' cache-path "$HOME/.cache/zsh/compcache"
 command -v fzf >/dev/null && source <(fzf --zsh)
 
 # SSH agent: keep a working agent (forwarded, desktop); otherwise use the systemd user agent if it's running
-if [[ ! -S $SSH_AUTH_SOCK && -S $XDG_RUNTIME_DIR/ssh-agent.socket ]]; then
+if [ ! -S "$SSH_AUTH_SOCK" ] && [ -S "$XDG_RUNTIME_DIR/ssh-agent.socket" ]; then
   export SSH_AUTH_SOCK=$XDG_RUNTIME_DIR/ssh-agent.socket
 fi
 

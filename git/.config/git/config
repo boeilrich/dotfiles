@@ -1,76 +1,76 @@
 [user]
-	name = Bo Eilrich
-	useConfigOnly = true
+    name = Bo Eilrich
+    useConfigOnly = true
 
 [init]
-	defaultBranch = main
+    defaultBranch = main
 
 [core]
-	editor = nvim
+    editor = nvim
 
 [help]
-	autocorrect = prompt
+    autocorrect = prompt
 
 [column]
-	ui = auto
+    ui = auto
 
 [commit]
-	gpgsign = true
-	verbose = true
+    gpgsign = true
+    verbose = true
 
 [tag]
-	sort = version:refname
-	gpgsign = true
+    sort = version:refname
+    gpgsign = true
 
 [gpg]
-	format = ssh
+    format = ssh
 
 [gpg "ssh"]
-	allowedSignersFile = ~/.config/git/allowed_signers
+    allowedSignersFile = ~/.config/git/allowed_signers
 
 [branch]
-	sort = -committerdate
+    sort = -committerdate
 
 [fetch]
-	prune = true
+    prune = true
 
 [pull]
-	rebase = true
+    rebase = true
 
 [push]
-	autoSetupRemote = true
-	followTags = true
+    autoSetupRemote = true
+    followTags = true
 
 [rebase]
-	autoStash = true
-	autoSquash = true
-	updateRefs = true
+    autoStash = true
+    autoSquash = true
+    updateRefs = true
 
 [merge]
-	conflictStyle = zdiff3
+    conflictStyle = zdiff3
 
 [rerere]
-	enabled = true
-	autoUpdate = true
+    enabled = true
+    autoUpdate = true
 
 [diff]
-	algorithm = histogram
-	colorMoved = default
+    algorithm = histogram
+    colorMoved = default
 
 [url "git@github.com:"]
-	pushInsteadOf = https://github.com/
+    pushInsteadOf = https://github.com/
 [url "git@gitlab.com:"]
-	pushInsteadOf = https://gitlab.com/
+    pushInsteadOf = https://gitlab.com/
 [url "git@git.informatik.uni-hamburg.de:"]
-	pushInsteadOf = https://git.informatik.uni-hamburg.de/
+    pushInsteadOf = https://git.informatik.uni-hamburg.de/
 [url "git@gitlab.rrz.uni-hamburg.de:"]
-	pushInsteadOf = https://gitlab.rrz.uni-hamburg.de/
+    pushInsteadOf = https://gitlab.rrz.uni-hamburg.de/
 
 [includeIf "gitdir:~/.dotfiles/"]
-	path = identity/personal
+    path = identity/personal
 [includeIf "gitdir:~/repos/personal/"]
-	path = identity/personal
+    path = identity/personal
 [includeIf "gitdir:~/repos/work/"]
-	path = identity/work
+    path = identity/work
 [includeIf "gitdir:~/repos/uni/"]
-	path = identity/uni
+    path = identity/uni
