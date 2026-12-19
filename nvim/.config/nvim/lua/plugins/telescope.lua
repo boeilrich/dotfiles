@@ -33,20 +33,21 @@ return {
 			},
 		},
 		keys = {
-			{ "<leader>ff", "<cmd>Telescope find_files<cr>", desc = "Find Files" },
-			{ "<leader>fg", "<cmd>Telescope live_grep<cr>", desc = "Live Grep" },
-			{ "<leader>fb", "<cmd>Telescope buffers<cr>", desc = "Buffers" },
-			{ "<leader>fs", "<cmd>Telescope treesitter<cr>", desc = "Treesitter Symbols" },
-			{ "<leader>fd", "<cmd>Telescope find_files cwd=~/.dotfiles<cr>", desc = "Find dotfiles" },
-			{ "<leader>fm", "<cmd>Telescope man_pages<cr>", desc = "Man pages" },
-			{ "<leader>fx", "<cmd>Telescope diagnostics<cr>", desc = "Diagnostics" },
-			{ "<leader>fr", "<cmd>Telescope resume<cr>", desc = "Resume last picker" },
+			{ "<leader>ff", "<CMD>Telescope find_files<CR>", desc = "Find Files" },
+			{ "<leader>fg", "<CMD>Telescope live_grep<CR>", desc = "Live Grep" },
+			{ "<leader>fb", "<CMD>Telescope buffers<CR>", desc = "Buffers" },
+			{ "<leader>fs", "<CMD>Telescope treesitter<CR>", desc = "Treesitter Symbols" },
+			{ "<leader>fd", "<CMD>Telescope find_files cwd=~/.dotfiles<CR>", desc = "Find dotfiles" },
+			{ "<leader>fm", "<CMD>Telescope man_pages<CR>", desc = "Man pages" },
+			{ "<leader>fx", "<CMD>Telescope diagnostics<CR>", desc = "Diagnostics" },
+			{ "<leader>fr", "<CMD>Telescope resume<CR>", desc = "Resume last picker" },
 		},
 		config = function(_, opts)
 			require("telescope").setup(opts)
 			require("telescope").load_extension("fzf")
 
 			vim.api.nvim_create_autocmd("User", {
+				group = vim.api.nvim_create_augroup("TelescopePreview", { clear = true }),
 				pattern = "TelescopePreviewerLoaded",
 				callback = function()
 					vim.wo.number = true

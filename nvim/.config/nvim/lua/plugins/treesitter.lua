@@ -54,7 +54,7 @@ return {
 			}) do
 				vim.keymap.set({ "x", "o" }, lhs, function()
 					select(query, "textobjects")
-				end)
+				end, { desc = "Select " .. query })
 			end
 		end,
 	},

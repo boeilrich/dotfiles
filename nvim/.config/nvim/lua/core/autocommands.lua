@@ -7,6 +7,7 @@ vim.api.nvim_create_autocmd("TextYankPost", {
 })
 
 vim.api.nvim_create_autocmd("FileType", {
+	group = vim.api.nvim_create_augroup("Treesitter", { clear = true }),
 	callback = function()
 		if pcall(vim.treesitter.start) then
 			vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
@@ -16,6 +17,7 @@ vim.api.nvim_create_autocmd("FileType", {
 
 -- mini.statusline only redraws on cursor/mode events; refresh the macro indicator
 vim.api.nvim_create_autocmd({ "RecordingEnter", "RecordingLeave" }, {
+	group = vim.api.nvim_create_augroup("MacroIndicator", { clear = true }),
 	callback = function()
 		vim.schedule(vim.cmd.redrawstatus)
 	end,
