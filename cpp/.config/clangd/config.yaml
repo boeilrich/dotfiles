@@ -1,6 +1,6 @@
 # User-level clangd config (~/.config/clangd/config.yaml). Project .clangd files override it.
-# Mirrors the flags in nvim/lua/lsp/clangd.lua where clangd has a YAML equivalent.
-# YAML has no equivalent for --completion-style, --pch-storage or --clang-tidy, so those stay flag-only.
+# Settings with a YAML equivalent live here. The rest (--completion-style, --pch-storage, --clang-tidy, ...)
+# are flags in nvim/.config/nvim/lua/lsp/clangd.lua.
 
 CompileFlags:
   # GCC-only flags that clang rejects when a project is built with GCC
@@ -14,11 +14,11 @@ Diagnostics:
     IgnoreHeader: ['.*/glad/.*', '.*/GLFW/.*', '.*/vulkan/.*']
 
 Index:
-  Background: Build # --background-index
+  Background: Build
 
 Completion:
-  AllScopes: true # --all-scopes-completion
-  HeaderInsertion: IWYU # --header-insertion=iwyu
+  AllScopes: true
+  HeaderInsertion: IWYU
   ArgumentLists: FullPlaceholders
 
 Hover:
