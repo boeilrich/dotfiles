@@ -182,12 +182,12 @@ this repo (`~/.zshrc`, `~/.zshenv`). Each is skipped if already present.
 5. `Lazy! restore`: install the 19 plugins at exactly the commits in `lazy-lock.json`.
    blink.cmp is compiled here with cargo.
 6. Run `install/nvim-bootstrap.lua` in headless neovim:
-   * install the **21 treesitter parsers** and verify they are all installed;
+   * install the **22 treesitter parsers** and verify they are all installed;
    * refresh the Mason registry, then install the **12 Mason packages** below.
 7. Restore `lazy-lock.json` if it changed.
 
-**Treesitter parsers (21)**, from `plugins/treesitter.lua`:
-`rust c cpp lua python javascript typescript tsx sql json xml yaml toml glsl markdown markdown_inline bash vim vimdoc cmake make`
+**Treesitter parsers (22)**, from `plugins/treesitter.lua`:
+`rust c cpp lua python javascript typescript tsx sql json xml yaml toml glsl markdown markdown_inline bash zsh vim vimdoc cmake make`
 
 **Mason packages (12)**:
 

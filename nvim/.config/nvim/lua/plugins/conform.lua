@@ -21,6 +21,7 @@ return {
 				rust = { "rustfmt" },
 				python = { "ruff_organize_imports", "ruff_format" },
 				sh = { "shfmt" },
+				zsh = { "shfmt" },
 				javascript = js,
 				javascriptreact = js,
 				typescript = js,

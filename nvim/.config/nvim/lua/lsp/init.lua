@@ -33,6 +33,7 @@ require("lsp.lua_ls")
 require("lsp.basedpyright")
 require("lsp.ruff")
 require("lsp.ts_ls")
+require("lsp.bashls")
 
 vim.lsp.enable({
 	"clangd",
