@@ -42,6 +42,7 @@ vim.lsp.enable({
 	"rust_analyzer",
 	"lua_ls",
 	"glsl_analyzer",
+	"slangd", -- hlsl
 	"basedpyright",
 	"ruff",
 	"ts_ls",

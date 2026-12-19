@@ -21,6 +21,7 @@ return {
 				"yaml",
 				"toml",
 				"glsl",
+				"hlsl",
 				"markdown",
 				"markdown_inline",
 				"bash",

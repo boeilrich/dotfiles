@@ -41,6 +41,9 @@ vim.g.loaded_ruby_provider = 0
 vim.g.loaded_node_provider = 0
 vim.g.loaded_perl_provider = 0
 
+-- Filetypes nvim does not know
+vim.filetype.add({ extension = { hlsli = "hlsl" } })
+
 -- Misc
 vim.opt.updatetime = 250
 vim.opt.timeoutlen = 300

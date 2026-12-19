@@ -11,6 +11,7 @@ return {
 			ensure_installed = {
 				"lua_ls",
 				"glsl_analyzer",
+				"slangd",
 				"basedpyright",
 				"ruff",
 				"ts_ls",
