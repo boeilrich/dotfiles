@@ -5,6 +5,6 @@ vim.lsp.config("clangd", {
 		"--completion-style=detailed",
 		"--pch-storage=memory",
 		"--query-driver=/usr/bin/*",
-		"-j=8",
+		"-j=" .. vim.uv.available_parallelism(),
 	},
 })
