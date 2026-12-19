@@ -101,7 +101,7 @@ Anything already installed is skipped. `base` is always installed.
 | For         | Fedora (dnf)                                                                   | macOS (Homebrew)                                    |
 |-------------|--------------------------------------------------------------------------------|-----------------------------------------------------|
 | `base`      | `stow git curl unzip tar gzip xz`                                              | `stow git`                                          |
-| `nvim`      | `neovim ripgrep fd-find tree-sitter-cli gcc gcc-c++ make cmake python3 python3-pip` | `neovim ripgrep fd tree-sitter-cli cmake`      |
+| `nvim`      | `neovim ripgrep fd-find tree-sitter-cli gcc gcc-c++ make cmake python3 python3-pip glslang` | `neovim ripgrep fd tree-sitter-cli cmake glslang` |
 | `zsh`       | `zsh fzf`                                                                      | `fzf`                                               |
 | `starship`  | none (release tarball, section 4)                                              | `starship`                                          |
 | `ghostty`   | `ghostty fontconfig`                                                           | casks `ghostty`, `font-commit-mono`                 |
@@ -110,6 +110,8 @@ Anything already installed is skipped. `base` is always installed.
 | `cpp`       | `clang clang-tools-extra`                                                      | `llvm`                                              |
 | `rust`      | `gcc` (rustc needs a C linker)                                                 | none (Xcode tools provide one)                      |
 | `node`      | none                                                                           | none                                                |
+
+`glslang` checks shaders for errors (`nvim/.config/nvim/ftplugin/glsl.lua`).
 
 Neovim must be 0.12 or newer, because the nvim-treesitter `main` branch used by the config
 requires it. Fedora and Homebrew currently provide that; the `nvim` component stops with an error

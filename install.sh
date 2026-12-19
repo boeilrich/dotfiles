@@ -91,8 +91,8 @@ COMP_nvim_CATEGORY="software"
 # blink.cmp is compiled with cargo; mason installs some servers with npm; clangd and clang-format
 # come from cpp.
 COMP_nvim_REQUIRES="rust node cpp"
-COMP_nvim_PKGS_dnf="neovim ripgrep fd-find tree-sitter-cli gcc gcc-c++ make cmake python3 python3-pip"
-COMP_nvim_PKGS_brew="neovim ripgrep fd tree-sitter-cli cmake"
+COMP_nvim_PKGS_dnf="neovim ripgrep fd-find tree-sitter-cli gcc gcc-c++ make cmake python3 python3-pip glslang"
+COMP_nvim_PKGS_brew="neovim ripgrep fd tree-sitter-cli cmake glslang"
 
 COMP_zsh_DESC="zsh: shell config, history, completion, fzf keybinds; makes zsh the login shell"
 COMP_zsh_CATEGORY="software"
