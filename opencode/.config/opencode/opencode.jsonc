@@ -1,0 +1,5 @@
+{
+  // Shared settings. opencode merges this with opencode.json in the same folder, which is not in the
+  // dotfiles: machine-specific entries go there, and `opencode mcp add --global` writes there.
+  "$schema": "https://opencode.ai/config.json"
+}
