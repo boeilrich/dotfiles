@@ -68,9 +68,9 @@
 
 [includeIf "gitdir:~/.dotfiles/"]
     path = identity/personal
-[includeIf "gitdir:~/repos/personal/"]
+[includeIf "gitdir:~/dev/personal/"]
     path = identity/personal
-[includeIf "gitdir:~/repos/work/"]
+[includeIf "gitdir:~/dev/work/"]
     path = identity/work
-[includeIf "gitdir:~/repos/uni/"]
+[includeIf "gitdir:~/dev/uni/"]
     path = identity/uni
