@@ -1,36 +1,41 @@
 #!/usr/bin/env bash
 #
-# install.sh - set up these dotfiles on Fedora (dnf) or macOS (Homebrew).
+# install.sh - link these dotfiles into $HOME on Fedora (dnf) or macOS (Homebrew), or unlink them.
 #
 # USAGE
-#   ./install.sh                  interactive picker (needs a terminal)
-#   ./install.sh nvim zsh         install the named components, no picker
-#   ./install.sh --all --yes      everything, no questions
-#   ./install.sh --dry-run ...    print the plan and stop
+#   ./install.sh nvim zsh             install these configs (and the configs they require)
+#   ./install.sh --uninstall nvim     remove their links and put back what they replaced
+#   ./install.sh --all --yes          everything, no questions
+#   ./install.sh --dry-run ...        print the plan and stop
+#   ./install.sh --list [config ...]  every config with its requirements, or details of some
 #   ./install.sh --help
 #
 # CONCEPTS
-#   A *component* is one thing you can choose to install (nvim, zsh, ...). Installing one means:
-#   system packages -> tools that have no package -> symlinks into $HOME (GNU stow) -> setup.
-#   Every component is declared in the registry below; adding one is a registry entry plus an
-#   `install_<name>` function plus a name in COMPONENTS and RUN_ORDER, and a directory of the same
-#   name in this repo if it has dotfiles. INSTALL.md lists exactly what each component installs.
+#   Every config is one bash file, installer/config/<name>.sh, sourced at start. It sets plain
+#   variables (DESC_<name>, GROUP_<name>, REQ_<name>, PKGS_<name>_dnf, PKGS_<name>_brew,
+#   LINKS_<name>) and may define setup_<name>, which does the downloads and commands. Order per
+#   run: packages (all configs together, first), then per config: links, setup_<name>.
+#   INSTALL.md describes the format.
+#
+# FAILURES
+#   Pre-flight problems stop the run (`die`). After that every config runs in its own subshell
+#   with `set -e`: if it fails, the configs that require it are skipped, the others still run, and
+#   the exit status is 1.
 #
 # GUARANTEES
-#   * Re-runnable: whatever is already in place is detected and skipped.
-#   * Nothing is deleted: a file that is in the way of a symlink is moved to
-#     ~/.dotfiles-backup/<timestamp>/ first.
-#   * Third-party installers never edit tracked files: ~/.zshenv and ~/.zshrc are symlinks into this
-#     repo, and rustup/nvm would append to them, so both are invoked in a way that avoids that.
-#   * Tracked files are left as they were: the nvim step restores lazy-lock.json afterwards.
+#   * Re-runnable: links that are already right are left alone; setup functions skip what is there.
+#   * Nothing is deleted: a file in the way of a link is moved to ~/.dotfiles-backup/<timestamp>/,
+#     and --uninstall moves it back.
+#   * Files a setup function passes to `preserve` are restored after it (lazy-lock.json).
 #
 # PORTABILITY
 #   Written for bash 3.2, which is what macOS ships: no associative arrays, no mapfile, no namerefs.
-#   Lookup tables are therefore plain variables read through indirect expansion (see `comp`).
+#   Config variables are read through indirect expansion (${!v}).
 
-# The component registry below is read through indirect expansion (see `comp`), which shellcheck
-# cannot follow, so it reports every registry variable as unused. It applies to this whole file.
-# shellcheck disable=SC2034
+# Some variables are read only through indirect expansion or by the config files, which the
+# linter cannot follow (SC2034); and "~/" in messages and config paths is meant literally
+# (SC2088). It applies to this whole file.
+# shellcheck disable=SC2034,SC2088
 
 set -euo pipefail
 
@@ -40,133 +45,17 @@ set -euo pipefail
 
 # Declared and assigned separately so a failing command substitution is not masked by `readonly`.
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-BACKUP="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
-readonly REPO BACKUP
+BACKUP_ROOT="$HOME/.dotfiles-backup"
+BACKUP="$BACKUP_ROOT/$(date +%Y%m%d-%H%M%S)"
+readonly REPO BACKUP_ROOT BACKUP
 
-# nvim-treesitter's `main` branch, which the config uses, requires neovim 0.12.
-readonly NVIM_MIN_MINOR=12
+# Always installed with the first config: what downloads and archives need.
+readonly BASE_PKGS_dnf="curl unzip tar gzip xz diffutils"
+readonly BASE_PKGS_brew=""
 
-# nvm is cloned at this tag rather than installed with its script (see GUARANTEES). Deliberately not
-# called NVM_*: nvm.sh assigns to many variables with that prefix, and an assignment to a read-only
-# variable aborts the script that sourced it.
-readonly PINNED_NVM_TAG="v0.42.0"
-
-readonly COMMIT_MONO_URL="https://github.com/eigilnikolajsen/commit-mono/releases/download/v1.143/CommitMono-1.143.zip"
-
-# Mason packages that are not language servers. The servers themselves come from `ensure_installed`
-# in nvim/.config/nvim/lua/plugins/mason.lua, which stays the single source of truth.
-# (Handed to install/nvim-bootstrap.lua as $MASON_TOOLS; the constant has another name because a
-# read-only variable cannot be assigned in a command prefix.)
-readonly EXTRA_MASON_PACKAGES="stylua shellcheck shfmt gersemi"
-
-# Components in the order the picker lists them, and the order they must be installed in
-# (a component's requirements come before it).
-readonly COMPONENTS="nvim zsh starship ghostty git ssh cpp rust node"
-readonly RUN_ORDER="rust node starship cpp zsh ssh git ghostty nvim"
-
-# The groups the picker and --list sort components into, in display order (see category_title).
-readonly CATEGORIES="software languages"
-
-# =============================================================================================
-# Component registry
-#
-# One block of variables per component, read with `comp <name> <FIELD>`:
-#   DESC      one line shown in the picker
-#   CATEGORY  which group the picker files it under (one of CATEGORIES)
-#   REQUIRES  components that are installed along with it
-#   PKGS_dnf  system packages on Fedora   (single words, space separated)
-#   PKGS_brew system packages on macOS    ("cask:name" is a Homebrew cask)
-# `base` is not a component: its packages are installed whatever is selected.
-#
-# Dotfiles: a component's config lives in the top-level directory of this repo with the same name
-# (nvim/, zsh/, cpp/, ...), a stow package that mirrors $HOME. Components without such a directory
-# (rust, node) have no config to link.
-# =============================================================================================
-
-COMP_base_PKGS_dnf="stow git curl unzip tar gzip xz"
-COMP_base_PKGS_brew="stow git"
-
-COMP_nvim_DESC="Neovim: config, plugins, treesitter parsers, LSP servers, formatters"
-COMP_nvim_CATEGORY="software"
-# blink.cmp is compiled with cargo; mason installs some servers with npm; clangd and clang-format
-# come from cpp.
-COMP_nvim_REQUIRES="rust node cpp"
-COMP_nvim_PKGS_dnf="neovim ripgrep fd-find tree-sitter-cli gcc gcc-c++ make cmake python3 python3-pip glslang"
-COMP_nvim_PKGS_brew="neovim ripgrep fd tree-sitter-cli cmake glslang"
-
-COMP_zsh_DESC="zsh: shell config, history, completion, fzf keybinds; makes zsh the login shell"
-COMP_zsh_CATEGORY="software"
-# .zshrc runs `starship init` unconditionally.
-COMP_zsh_REQUIRES="starship"
-COMP_zsh_PKGS_dnf="zsh fzf"
-COMP_zsh_PKGS_brew="fzf"
-
-COMP_starship_DESC="starship: shell prompt"
-COMP_starship_CATEGORY="software"
-COMP_starship_PKGS_brew="starship" # on Fedora it is a release tarball, see install_starship
-
-COMP_ghostty_DESC="Ghostty: terminal config, cursor shader, CommitMono font"
-COMP_ghostty_CATEGORY="software"
-COMP_ghostty_PKGS_dnf="ghostty fontconfig"
-COMP_ghostty_PKGS_brew="cask:ghostty cask:font-commit-mono"
-
-COMP_git_DESC="git: config, per-folder identities, ssh commit signing"
-COMP_git_CATEGORY="software"
-# Commits are signed with ssh keys, which the ssh component sets up.
-COMP_git_REQUIRES="ssh"
-COMP_git_PKGS_dnf="git-lfs openssh-clients"
-COMP_git_PKGS_brew="git-lfs"
-
-COMP_ssh_DESC="ssh: client config, public keys, ssh-agent"
-COMP_ssh_CATEGORY="software"
-COMP_ssh_PKGS_dnf="openssh-clients"
-
-COMP_cpp_DESC="C/C++: clang, clangd, clang-format, clang-tidy and their configs"
-COMP_cpp_CATEGORY="languages"
-COMP_cpp_PKGS_dnf="clang clang-tools-extra"
-COMP_cpp_PKGS_brew="llvm"
-
-COMP_rust_DESC="Rust: rustup, stable toolchain, rust-analyzer, clippy, rustfmt"
-COMP_rust_CATEGORY="languages"
-COMP_rust_PKGS_dnf="gcc" # rustc needs a C linker
-
-COMP_node_DESC="Node: nvm and the current LTS release"
-COMP_node_CATEGORY="languages"
-
-# comp NAME FIELD
-#   Print the registry value COMP_<NAME>_<FIELD>, or nothing if it is not set.
-comp() {
-    local var="COMP_$1_$2"
-    printf '%s' "${!var:-}"
-}
-
-# category_title CATEGORY - print the heading shown for a category.
-category_title() {
-    case $1 in
-    software) echo "Software" ;;
-    languages) echo "Languages" ;;
-    *) echo "$1" ;;
-    esac
-}
-
-# deps_of COMPONENT
-#   Print every component COMPONENT needs, directly or through another requirement (space
-#   separated, not including COMPONENT itself).
-deps_of() {
-    local queue=$1 current dep out=""
-    while [[ -n $queue ]]; do
-        current=${queue%% *}
-        queue=${queue#"$current"}
-        queue=${queue# }
-        for dep in $(comp "$current" REQUIRES); do
-            if ! has_word "$out" "$dep"; then
-                out="$out $dep"
-                queue="${queue:+$queue }$dep"
-            fi
-        done
-    done
-    printf '%s\n' "${out# }"
-}
+# The groups --list sorts configs into, in display order (see group_title). Not called GROUPS:
+# that is a bash variable, and assigning to it is silently ignored.
+readonly CONFIG_GROUPS="software ai languages"
 
 # =============================================================================================
 # Global state
@@ -180,14 +69,21 @@ ARCH="" # x86_64 | aarch64
 # Set from the command line.
 ASSUME_YES=0
 DRY_RUN=0
+UNINSTALL=0
 
-SELECTED="" # components to install (space separated), after dependency resolution
-ADDED=""    # the part of SELECTED that was added because something else requires it
-FAILED=0    # 1 if a non-fatal step failed; becomes the exit status
+CONFIGS=""  # every config name, sorted, set by load_configs
+WANT=""     # configs to install, from the command line
+REMOVE=""   # configs to remove, from --uninstall
+ORDER=""    # WANT plus everything it requires, in install order (see order_add)
+VISITING="" # order_add's cycle check
+ADDED=""    # the part of ORDER that was not in WANT but is required
+DONE=""     # configs that installed (or were removed)
+FAILED=""   # configs that failed
+SKIPPED=""  # configs skipped because something they require failed
 
-# lazy.nvim rewrites lazy-lock.json while installing, which would leave a tracked file modified.
-# install_nvim snapshots the file; restore_lockfile (also run on exit) puts it back.
-LOCKFILE=""
+GROUP_OUT=""  # out-parameter of group_title
+LINK_STATE="" # out-parameter of link_state
+FETCHED=""    # out-parameter of fetch: the downloaded file
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/dotfiles.XXXXXX")" # scratch space, removed on exit
 
@@ -196,9 +92,10 @@ TMP="$(mktemp -d "${TMPDIR:-/tmp}/dotfiles.XXXXXX")" # scratch space, removed on
 # =============================================================================================
 
 if [[ -t 1 ]]; then
-    readonly C_BLUE=$'\033[1;34m' C_YELLOW=$'\033[1;33m' C_RED=$'\033[1;31m' C_DIM=$'\033[2m' C_CYAN=$'\033[1;36m' C_OFF=$'\033[0m'
+    readonly C_BLUE=$'\033[1;34m' C_YELLOW=$'\033[1;33m' C_RED=$'\033[1;31m' C_DIM=$'\033[2m' \
+        C_CYAN=$'\033[1;36m' C_GREEN=$'\033[32m' C_BOLD=$'\033[1m' C_UL=$'\033[1;4m' C_OFF=$'\033[0m'
 else
-    readonly C_BLUE="" C_YELLOW="" C_RED="" C_DIM="" C_CYAN="" C_OFF=""
+    readonly C_BLUE="" C_YELLOW="" C_RED="" C_DIM="" C_CYAN="" C_GREEN="" C_BOLD="" C_UL="" C_OFF=""
 fi
 
 log() { printf '%s==>%s %s\n' "$C_BLUE" "$C_OFF" "$*"; }
@@ -214,22 +111,37 @@ have() { command -v "$1" >/dev/null 2>&1; }
 # has_word LIST WORD - is WORD one of the space separated words in LIST?
 has_word() { [[ " $1 " == *" $2 "* ]]; }
 
-# restore_lockfile
-#   Put lazy-lock.json back as install_nvim found it. A no-op unless a snapshot exists and the file
-#   changed, so it is safe to call more than once.
-restore_lockfile() {
-    if [[ -n $LOCKFILE && -f $TMP/lazy-lock.json ]] && ! cmp -s "$TMP/lazy-lock.json" "$LOCKFILE"; then
-        cat "$TMP/lazy-lock.json" >"$LOCKFILE"
+# home PATH - print PATH with a leading ~ replaced by $HOME.
+home() { printf '%s\n' "${1/#\~/$HOME}"; }
+
+# preserve FILE
+#   For setup functions: snapshot FILE (a path in the repo) so it is put back as it is now after
+#   the setup function, and from the EXIT trap. Needs to run before whatever changes FILE.
+preserve() {
+    local snap="$TMP/preserve-${1//\//_}"
+    if [[ -f $REPO/$1 && ! -f $snap ]]; then
+        cp "$REPO/$1" "$snap"
+        printf '%s\t%s\n' "$snap" "$REPO/$1" >>"$TMP/preserved"
     fi
 }
 
-# cleanup - EXIT trap, so it runs however the script ends (success, error, Ctrl-C): restore the
-# lockfile, remove scratch space, and make the terminal cursor visible again (the picker hides it).
+# restore_preserved
+#   Put back every file passed to `preserve` (snapshots are recorded in $TMP/preserved). Safe to
+#   call more than once.
+restore_preserved() {
+    local snap orig
+    [[ -f $TMP/preserved ]] || return 0
+    while IFS=$'\t' read -r snap orig; do
+        if ! cmp -s "$snap" "$orig"; then cat "$snap" >"$orig"; fi
+    done <"$TMP/preserved"
+}
+
+# cleanup - EXIT trap, so it runs however the script ends (success, error, Ctrl-C): restore
+# preserved files, remove scratch space.
+# Subshells (one per config) do not inherit it, so it runs once, in the main script.
 cleanup() {
-    restore_lockfile
+    restore_preserved
     rm -rf "$TMP"
-    if ((PICK_SHOWN)); then printf '\033[%dA\033[J' $((PICK_LINES + 2)); fi # the picker and its title
-    if [[ -t 1 ]]; then printf '\033[?25h'; fi
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
@@ -242,6 +154,97 @@ confirm() {
     if ((ASSUME_YES)) || [[ ! -t 0 ]]; then return 0; fi
     read -rp "$1 [Y/n] " answer
     [[ ${answer:-y} =~ ^[Yy] ]]
+}
+
+# =============================================================================================
+# Configs: loading, ordering, state
+# =============================================================================================
+
+# is_config NAME - is there a file for config NAME?
+is_config() {
+    local re='^[a-z0-9]+$'
+    [[ $1 =~ $re ]] && has_word "$CONFIGS" "$1"
+}
+
+# group_title GROUP - set GROUP_OUT to the heading shown for a group.
+group_title() {
+    case $1 in
+    software) GROUP_OUT="Software" ;;
+    ai) GROUP_OUT="Artificial Intelligence" ;;
+    languages) GROUP_OUT="Languages" ;;
+    *) GROUP_OUT=$1 ;;
+    esac
+}
+
+# load_configs
+#   Source every installer/config/*.sh, default the fields it did not set to empty, set CONFIGS,
+#   and check the files. Dies on any mistake in them, naming the file.
+load_configs() {
+    local f k r v l from to re='^[a-z0-9]+$'
+    for f in "$REPO"/installer/config/*.sh; do
+        [[ -e $f ]] || die "no config files in $REPO/installer/config"
+        k=${f##*/} && k=${k%.sh}
+        [[ $k =~ $re ]] || die "$k.sh: a config name must be lowercase letters and digits"
+        # shellcheck source=/dev/null
+        . "$f" || die "$k.sh could not be read (see above)"
+        for v in "DESC_$k" "GROUP_$k" "REQ_$k" "LINKS_$k" "PKGS_${k}_dnf" "PKGS_${k}_brew"; do
+            printf -v "$v" '%s' "${!v:-}"
+        done
+        CONFIGS="${CONFIGS:+$CONFIGS }$k"
+    done
+
+    for k in $CONFIGS; do
+        v="GROUP_$k"
+        has_word "$CONFIG_GROUPS" "${!v}" || die "$k.sh: GROUP_$k must be one of: $CONFIG_GROUPS"
+        v="REQ_$k"
+        for r in ${!v}; do is_config "$r" || die "$k.sh: requires '$r', which has no config file"; done
+        v="LINKS_$k"
+        for l in ${!v}; do
+            from=${l%%:*} to=${l#*:}
+            [[ $l == *:* && -n $from && $from != /* && $from != *..* && -e $REPO/$from ]] ||
+                die "$k.sh: link '$l': the part before ':' must be an existing path inside the repo"
+            [[ $to == "~/"?* && $to != *..* ]] || die "$k.sh: link '$l': the part after ':' must start with ~/"
+        done
+    done
+}
+
+# order_add NAME
+#   Append NAME to ORDER after everything it requires (depth first), unless it is there already.
+#   Dies on a requirement cycle. Callers reset ORDER and VISITING first.
+order_add() {
+    local v="REQ_$1" r
+    if has_word "$ORDER" "$1"; then return 0; fi
+    if has_word "$VISITING" "$1"; then die "requirement cycle at $1"; fi
+    VISITING="$VISITING $1"
+    for r in ${!v}; do order_add "$r"; done
+    ORDER="${ORDER:+$ORDER }$1"
+}
+
+# link_state NAME - set LINK_STATE to linked (every link points at the repo), partly, or empty
+# (none of them, or NAME has no links).
+link_state() {
+    local v="LINKS_$1" l dst n=0 ok=0
+    for l in ${!v}; do
+        n=$((n + 1))
+        dst=$(home "${l#*:}")
+        if [[ -L $dst && $dst -ef $REPO/${l%%:*} ]]; then ok=$((ok + 1)); fi
+    done
+    LINK_STATE=""
+    if ((ok > 0 && ok == n)); then
+        LINK_STATE=linked
+    elif ((ok > 0)); then
+        LINK_STATE=partly
+    fi
+}
+
+# required_by NAME - print the configs that require NAME directly, space separated.
+required_by() {
+    local k v out=""
+    for k in $CONFIGS; do
+        v="REQ_$k"
+        if has_word "${!v}" "$1"; then out="$out $k"; fi
+    done
+    printf '%s\n' "${out# }"
 }
 
 # =============================================================================================
@@ -337,17 +340,29 @@ pm_missing() {
 pm_install() {
     local missing
     missing=$(pm_missing "$@")
-    if [[ -z $missing ]]; then
-        log "system packages already installed"
-        return 0
-    fi
+    [[ -n $missing ]] || return 0
     log "installing: $missing"
     # shellcheck disable=SC2086
     "pm_${PM}_install" $missing
 }
 
+# all_pkgs
+#   Print the deduplicated system packages of the base set and of every config in ORDER.
+all_pkgs() {
+    local k v pkg out=""
+    v="BASE_PKGS_$PM"
+    for pkg in ${!v}; do out="$out $pkg"; done
+    for k in $ORDER; do
+        v="PKGS_${k}_$PM"
+        for pkg in ${!v}; do
+            if ! has_word "$out" "$pkg"; then out="$out $pkg"; fi
+        done
+    done
+    printf '%s\n' "${out# }"
+}
+
 # =============================================================================================
-# Downloads
+# Helpers for setup functions
 # =============================================================================================
 
 # download URL DEST - fetch URL to DEST, failing on HTTP errors and retrying transient ones.
@@ -362,77 +377,37 @@ sha256_of() {
     fi
 }
 
-# download_verified URL DEST
-#   Fetch URL to DEST and check it against the hash published at URL.sha256 (first field of the
-#   file; both rustup and starship publish theirs that way). Dies on a mismatch.
-download_verified() {
-    local url=$1 dest=$2 expected
-    download "$url" "$dest"
-    download "$url.sha256" "$dest.sha256"
-    expected=$(cut -d' ' -f1 "$dest.sha256")
-    [[ $(sha256_of "$dest") == "$expected" ]] || die "checksum mismatch for $url"
+# fetch URL SHA256
+#   Download URL and set FETCHED to the file. SHA256 is the expected checksum, or the https URL of
+#   a file whose first word is that checksum. Dies on a mismatch, so nothing unverified runs.
+#   Each download gets a folder of its own and keeps its file name: rustup-init acts on its name.
+fetch() {
+    local sha=$2 dir
+    dir=$(mktemp -d "$TMP/fetch.XXXXXX")
+    FETCHED="$dir/${1##*/}"
+    log "downloading $1"
+    download "$1" "$FETCHED"
+    if [[ $sha == https://* ]]; then
+        download "$sha" "$FETCHED.sha256"
+        sha=$(cut -d' ' -f1 "$FETCHED.sha256")
+    fi
+    [[ -n $sha && $(sha256_of "$FETCHED") == "$sha" ]] || die "checksum mismatch for $1"
 }
 
-# =============================================================================================
-# Symlinking with stow
-# =============================================================================================
-
-# backup_conflicts PACKAGE STOW_OPTION...
-#   Dry-run stowing PACKAGE and move every file that would block it to $BACKUP, keeping its path
-#   relative to $HOME. Returns quietly if nothing is in the way; dies if stow fails for any other
-#   reason.
-backup_conflicts() {
-    local package=$1 output targets target
-    shift
-    if output=$(LC_ALL=C stow "$@" --restow --simulate "$package" 2>&1); then return 0; fi
-
-    # stow words a conflict one of two ways depending on what is in the way; both name the target
-    # relative to $HOME.
-    targets=$(printf '%s\n' "$output" | sed -nE \
-        -e 's/^ *\* cannot stow .* over existing target (.*) since neither a link nor a directory.*/\1/p' \
-        -e 's/^ *\* existing target is (not owned by stow|neither a link nor a directory): //p')
-    [[ -n $targets ]] || die "stow '$package' failed:"$'\n'"$output"
-
-    while IFS= read -r target; do
-        mkdir -p "$BACKUP/$(dirname "$target")"
-        mv -- "$HOME/$target" "$BACKUP/$target"
-        log "backed up ~/$target -> $BACKUP/$target"
-    done <<<"$targets"
+# git_clone URL REF DIR - clone URL at branch or tag REF into DIR, unless DIR is already there.
+git_clone() {
+    if [[ -d $3 ]]; then
+        log "skipping ${1##*/}: $3 is already there"
+        return 0
+    fi
+    log "cloning $1 ($2)"
+    git -c advice.detachedHead=false clone -q --filter=blob:none --branch "$2" "$1" "$3"
 }
-
-# stow_pkgs PACKAGE...
-#   Symlink each stow package of this repo into $HOME, backing up conflicting files first.
-stow_pkgs() {
-    local package options
-    have stow || die "stow is missing"
-
-    # Create these first. If a directory is missing, stow links the whole directory into the repo
-    # ("folding"), and everything written there later would end up in the repo. For ~/.ssh that
-    # means private keys.
-    mkdir -p "$HOME/.config" "$HOME/.local/bin" "$HOME/.ssh"
-    chmod 700 "$HOME/.ssh"
-
-    for package in "$@"; do
-        options="-d $REPO -t $HOME"
-        # Even with ~/.ssh existing, never let ssh fold: always link files individually.
-        if [[ $package == ssh ]]; then options="$options --no-folding"; fi
-        # shellcheck disable=SC2086
-        backup_conflicts "$package" $options
-        # shellcheck disable=SC2086
-        stow $options --restow "$package"
-        log "linked $package"
-    done
-}
-
-# =============================================================================================
-# Toolchain environment
-# =============================================================================================
 
 # nvm_run ARG...
 #   Run `nvm ARG...` in a subshell. nvm.sh is written for interactive shells: it is not safe under
-#   `set -eu` and defines many variables and functions. A subshell keeps that away from this
-#   script's shell options and variables. (Read-only variables are inherited by subshells, hence
-#   the naming rule at PINNED_NVM_TAG.)
+#   `set -eu` and defines many variables and functions. (Never name a constant NVM_*: nvm.sh
+#   assigns to many of those, and read-only variables are inherited by subshells.)
 nvm_run() {
     (
         set +eu
@@ -442,435 +417,210 @@ nvm_run() {
     )
 }
 
+# =============================================================================================
+# Links
+# =============================================================================================
+
+# link_one SRC DST
+#   Make DST a symlink to SRC (absolute). Leaves it alone if it already points there; moves
+#   anything else in the way to $BACKUP, keeping its path under $HOME. A directory is linked as
+#   one link: everything inside it comes along.
+link_one() {
+    local src=$1 dst=$2 rel=${2#"$HOME"/} parent
+    if [[ -L $dst && $dst -ef $src ]]; then return 0; fi
+    parent=$(dirname "$dst")
+    mkdir -p "$parent"
+    # Never create a link through a directory that is itself a link into the repo: it would land
+    # in the repo (for ~/.ssh: private keys in git).
+    case "$(cd "$parent" && pwd -P)/" in "$REPO"/*) die "~/${rel%/*} is a link into the repo; remove it first" ;; esac
+    if [[ -e $dst || -L $dst ]]; then
+        mkdir -p "$BACKUP/$(dirname "$rel")"
+        mv -- "$dst" "$BACKUP/$rel"
+        log "backed up ~/$rel -> $BACKUP/$rel"
+    fi
+    ln -s "$src" "$dst"
+    log "linked ~/$rel"
+}
+
+# unlink_one SRC DST
+#   Remove DST if it is a link to SRC, then move back the newest backup of it, if there is one.
+unlink_one() {
+    local src=$1 dst=$2 rel=${2#"$HOME"/} b found=""
+    if ! [[ -L $dst && $dst -ef $src ]]; then
+        log "~/$rel is not linked to the repo; left alone"
+        return 0
+    fi
+    rm -- "$dst"
+    log "removed ~/$rel"
+    # Backup folders are named by timestamp, so the glob lists them oldest first.
+    for b in "$BACKUP_ROOT"/*/; do
+        if [[ -e $b$rel || -L $b$rel ]]; then found=$b; fi
+    done
+    if [[ -n $found ]]; then
+        mv -- "$found$rel" "$dst"
+        log "restored ~/$rel from $found"
+    fi
+}
+
+# =============================================================================================
+# Running configs
+# =============================================================================================
+
 # env_tools
-#   Put ~/.local/bin, cargo and nvm's default node on this script's PATH, the way .zshenv and
-#   .zshrc do for interactive shells. Safe to call repeatedly.
+#   Put ~/.local/bin, opencode, cargo and nvm's default node on PATH, the way .zshenv and .zshrc
+#   do for interactive shells, so setup functions of later configs find them.
 env_tools() {
     local node
     export NVM_DIR="$HOME/.nvm"
-    export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+    export PATH="$HOME/.local/bin:$HOME/.opencode/bin:$HOME/.cargo/bin:$PATH"
     if [[ -s $NVM_DIR/nvm.sh ]] && node=$(nvm_run which default 2>/dev/null); then
-        node=$(dirname "$node")
-        export PATH="$node:$PATH"
+        PATH="$(dirname "$node"):$PATH"
     fi
 }
 
-# =============================================================================================
-# Component installers
-#
-# Each install_<component> runs after the system packages are installed and does everything that
-# is left: tools without a package, symlinks, and setup. They are idempotent.
-# =============================================================================================
+# install_config NAME - packages (a no-op if the shared install got them), links, setup_NAME.
+# Runs in a subshell with `set -e`: any failing step fails the config.
+install_config() {
+    local v l
+    v="PKGS_$1_$PM"
+    # shellcheck disable=SC2086
+    if [[ -n ${!v} ]]; then pm_install ${!v}; fi
 
-# install_rust - rustup with the stable toolchain and the components the editor setup uses.
-install_rust() {
-    env_tools
-    if ! have rustup; then
-        local triple
-        case "$OS:$ARCH" in
-        linux:x86_64) triple=x86_64-unknown-linux-gnu ;;
-        linux:aarch64) triple=aarch64-unknown-linux-gnu ;;
-        macos:x86_64) triple=x86_64-apple-darwin ;;
-        macos:aarch64) triple=aarch64-apple-darwin ;;
-        esac
-        log "installing rustup"
-        download_verified "https://static.rust-lang.org/rustup/dist/$triple/rustup-init" "$TMP/rustup-init"
-        chmod +x "$TMP/rustup-init"
-        # --no-modify-path: otherwise rustup appends to ~/.zshenv, a symlink into this repo.
-        "$TMP/rustup-init" -y --no-modify-path --default-toolchain stable
-    fi
-    rustup show active-toolchain >/dev/null 2>&1 || rustup default stable
-    rustup component add rust-analyzer rust-src clippy rustfmt
-}
+    v="LINKS_$1"
+    for l in ${!v}; do link_one "$REPO/${l%%:*}" "$(home "${l#*:}")"; done
 
-# install_node - nvm, and the current LTS node as its default.
-install_node() {
-    env_tools
-    # Cloned instead of using nvm's install script, which appends to ~/.zshrc (see GUARANTEES).
-    # GIT_CONFIG_GLOBAL=/dev/null: ignore the stowed git config, so a download can never depend on
-    # its ssh settings, which cannot work before the keys have been copied over.
-    if [[ ! -d $NVM_DIR ]]; then
-        GIT_CONFIG_GLOBAL=/dev/null git -c advice.detachedHead=false clone -q --depth 1 \
-            --branch "$PINNED_NVM_TAG" https://github.com/nvm-sh/nvm.git "$NVM_DIR"
-    fi
-
-    if ! nvm_run which default >/dev/null 2>&1; then
-        log "installing node LTS"
-        if ! nvm_run install --lts || ! nvm_run alias default 'lts/*'; then die "nvm could not install node"; fi
-    fi
-    env_tools # pick up the node that was just installed
-}
-
-# install_starship - the prompt. Homebrew provides it on macOS; on Fedora it is not packaged, so
-# the official release tarball goes to ~/.local/bin.
-install_starship() {
-    env_tools
-    stow_pkgs starship
-    if have starship; then
-        log "starship already installed"
-        return 0
-    fi
-
-    local file="starship-$ARCH-unknown-linux-musl.tar.gz"
-    log "installing starship"
-    download_verified "https://github.com/starship/starship/releases/latest/download/$file" "$TMP/$file"
-    mkdir -p "$HOME/.local/bin"
-    tar -xzf "$TMP/$file" -C "$HOME/.local/bin" starship
-}
-
-# install_cpp - clang tooling and its configs.
-install_cpp() {
-    env_tools
-    if [[ $PM == brew ]]; then
-        # llvm is keg-only (not linked into PATH). Expose just the editor tools, so Apple's clang
-        # stays the compiler.
-        local tool prefix
-        prefix=$(brew --prefix llvm)
-        mkdir -p "$HOME/.local/bin"
-        for tool in clangd clang-format clang-tidy; do
-            ln -sf "$prefix/bin/$tool" "$HOME/.local/bin/$tool"
-        done
-    fi
-    stow_pkgs cpp
-}
-
-# login_shell - print the current user's login shell.
-login_shell() {
-    if have getent; then
-        getent passwd "$(id -un)" | cut -d: -f7
-    elif have dscl; then
-        dscl . -read "/Users/$(id -un)" UserShell | awk '{print $2}'
-    else
-        printf '%s\n' "${SHELL:-}"
+    if declare -F "setup_$1" >/dev/null; then
+        env_tools
+        # Setup never uses the linked git config: its ssh settings cannot work before the private
+        # keys have been copied over.
+        export GIT_CONFIG_GLOBAL=/dev/null
+        cd "$REPO"
+        "setup_$1"
+        restore_preserved
     fi
 }
 
-# install_zsh - zsh config, and zsh as the login shell (macOS already has it).
-install_zsh() {
-    env_tools
-    stow_pkgs zsh
-
-    local current zsh_path
-    current=$(login_shell)
-    case $current in
-    */zsh)
-        log "zsh is already the login shell"
-        return 0
-        ;;
-    esac
-    zsh_path=$(command -v zsh) || die "zsh is missing"
-    if confirm "Change login shell from $current to $zsh_path?"; then
-        if [[ $OS == linux ]]; then sudo usermod -s "$zsh_path" "$(id -un)"; else chsh -s "$zsh_path"; fi
-        log "login shell is now zsh (takes effect on next login)"
-    fi
+# uninstall_config NAME - remove the config's links and put back what they replaced. Packages,
+# downloads and the effects of its setup stay.
+uninstall_config() {
+    local v="LINKS_$1" l
+    for l in ${!v}; do unlink_one "$REPO/${l%%:*}" "$(home "${l#*:}")"; done
 }
 
-# install_ssh - client config, and (Linux) the systemd user agent that .zshrc looks for.
-install_ssh() {
-    stow_pkgs ssh
-    [[ $OS == linux ]] || return 0 # macOS runs its own agent
-
-    if have systemctl && systemctl --user cat ssh-agent.socket >/dev/null 2>&1; then
-        systemctl --user enable --now ssh-agent.socket || warn "could not enable ssh-agent.socket"
-    else
-        warn "no systemd user ssh-agent.socket here; skipping (.zshrc falls back to the existing agent)"
-    fi
-}
-
-# install_git - git config. Signing keys are copied by the user, see summary.
-install_git() {
-    stow_pkgs git
-}
-
-# install_commit_mono - the terminal font on Linux (macOS gets it as a cask).
-install_commit_mono() {
-    [[ $OS == linux ]] || return 0
-    have fc-cache || die "fontconfig is missing"
-    # Not "fc-list | grep -q": grep exiting early SIGPIPEs fc-list, which pipefail reports as failure.
-    if [[ $(fc-list 2>/dev/null) == *[Cc]ommit[Mm]ono* ]]; then
-        log "CommitMono already installed"
-        return 0
-    fi
-
-    local dest="$HOME/.local/share/fonts/CommitMono"
-    log "installing CommitMono"
-    download "$COMMIT_MONO_URL" "$TMP/commitmono.zip"
-    mkdir -p "$dest"
-    unzip -joq "$TMP/commitmono.zip" '*.otf' -d "$dest"
-    fc-cache -f "$dest"
-}
-
-# install_ghostty - terminal config and its font.
-install_ghostty() {
-    stow_pkgs ghostty
-    install_commit_mono
-}
-
-# nvim_minor - print the minor version of the installed neovim (0.<minor>.x), or nothing.
-nvim_minor() {
-    nvim --version 2>/dev/null | sed -n '1s/^NVIM v0\.\([0-9]*\).*/\1/p'
-}
-
-# run_nvim ARG...
-#   Run neovim headless, the way the installer needs it:
-#     * GIT_CONFIG_GLOBAL=/dev/null: ignore the stowed git config (see install_node);
-#     * stdin from /dev/null: nothing may wait for a keypress.
-run_nvim() {
-    GIT_CONFIG_GLOBAL=/dev/null nvim --headless "$@" </dev/null
-}
-
-# install_nvim - link the config, install the plugins at the versions in lazy-lock.json, then the
-# treesitter parsers and mason packages (install/nvim-bootstrap.lua).
-install_nvim() {
-    env_tools
-    local minor
-    minor=$(nvim_minor)
-    if [[ -z $minor ]] || ((minor < NVIM_MIN_MINOR)); then
-        die "neovim >= 0.$NVIM_MIN_MINOR is required (found: $(nvim --version 2>/dev/null | head -1 || echo none))"
-    fi
-    stow_pkgs nvim
-
-    # lazy.nvim records its own bootstrap commit in the lockfile; see restore_lockfile.
-    LOCKFILE="$HOME/.config/nvim/lazy-lock.json"
-    if [[ -f $LOCKFILE ]]; then cp "$LOCKFILE" "$TMP/lazy-lock.json"; fi
-
-    # Clone lazy.nvim here rather than leaving it to the config: its own bootstrap waits for a
-    # keypress when the clone fails, which would hang an unattended run.
-    local lazy_dir="${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy/lazy.nvim"
-    if [[ ! -d $lazy_dir ]]; then
-        GIT_CONFIG_GLOBAL=/dev/null git clone -q --filter=blob:none --branch=stable \
-            https://github.com/folke/lazy.nvim.git "$lazy_dir" || die "could not clone lazy.nvim (network?)"
-    fi
-
-    log "installing neovim plugins (versions from lazy-lock.json)"
-    run_nvim "+Lazy! restore" +qa ||
-        {
-            warn "plugin install failed (see above); re-run './install.sh nvim'"
-            FAILED=1
-        }
-
-    log "installing treesitter parsers, LSP servers and tools (a few minutes)"
-    MASON_TOOLS="$EXTRA_MASON_PACKAGES" run_nvim -c "luafile $REPO/install/nvim-bootstrap.lua" +qa ||
-        {
-            warn "some neovim tools failed to install (see above); re-run './install.sh nvim'"
-            FAILED=1
-        }
-    restore_lockfile
-}
-
-# =============================================================================================
-# Interactive picker
-#
-# A checklist drawn in place with ANSI escapes. State lives in globals because bash 3.2 has no
-# namerefs: PICK_NAMES/PICK_SEL are parallel arrays (component name, 1 = selected).
-# =============================================================================================
-
-PICK_NAMES=()
-PICK_CAT=() # the category of each entry; entries are sorted by category
-PICK_SEL=()
-PICK_COUNT=0
-PICK_CURSOR=0
-PICK_LINES=0 # lines the last pick_draw printed, so pick can move back up over them
-PICK_SHOWN=0 # 1 while the picker is on screen; cleanup erases it if the script exits then
-
-# pick_needed_by NAME
-#   Print the selected entries that need NAME, directly or through another requirement.
-pick_needed_by() {
-    local i out=""
-    for ((i = 0; i < PICK_COUNT; i++)); do
-        if ((PICK_SEL[i])) && has_word "$(deps_of "${PICK_NAMES[$i]}")" "$1"; then
-            out="$out ${PICK_NAMES[$i]}"
+# run_all ACTION LIST
+#   Run ACTION (install_config or uninstall_config) for every config of LIST, each in its own
+#   subshell. When installing, a config whose requirement failed or was skipped is skipped.
+#   Adds to DONE, FAILED and SKIPPED.
+run_all() {
+    local k r v rc blocked
+    for k in $2; do
+        blocked=""
+        v="REQ_$k"
+        if [[ $1 == install_config ]]; then
+            for r in ${!v}; do
+                if has_word "$FAILED $SKIPPED" "$r"; then blocked=$r && break; fi
+            done
         fi
-    done
-    printf '%s\n' "${out# }"
-}
-
-# pick_draw
-#   Draw the list under its category headings, then the description of the highlighted entry and
-#   the key help. An entry that is not selected but is needed by one that is shows [+] and is
-#   highlighted, because it will be installed anyway. Sets PICK_LINES.
-pick_draw() {
-    local i mark name line cols needed_by category="" lead style color note
-    cols=$(tput cols 2>/dev/null || echo 80)
-    PICK_LINES=0
-
-    for ((i = 0; i < PICK_COUNT; i++)); do
-        name=${PICK_NAMES[$i]}
-        if [[ ${PICK_CAT[$i]} != "$category" ]]; then
-            category=${PICK_CAT[$i]}
-            printf '\033[2K\n\033[2K  \033[1;4m%s\033[0m\n' "$(category_title "$category")"
-            PICK_LINES=$((PICK_LINES + 2))
+        if [[ -n $blocked ]]; then
+            warn "skipping $k: it requires $blocked, which did not install"
+            SKIPPED="$SKIPPED $k"
+            continue
         fi
 
-        needed_by=$(pick_needed_by "$name")
-        mark="[ ]"
-        if ((PICK_SEL[i])); then
-            mark="[x]"
-        elif [[ -n $needed_by ]]; then
-            mark="[+]"
+        log "${C_BOLD}$k${C_OFF}"
+        # Not `if ( ... )`: inside a condition bash ignores set -e, also in the subshell.
+        set +e
+        (
+            set -e
+            "$1" "$k"
+        )
+        rc=$?
+        set -e
+        if ((rc == 0)); then
+            DONE="$DONE $k"
+        else
+            warn "$k failed (exit status $rc); fix it and re-run './install.sh $k'"
+            FAILED="$FAILED $k"
         fi
-        lead="  "
-        style=""
-        if ((i == PICK_CURSOR)); then
-            lead="> "
-            style=$'\033[1m'
-        fi
-        color=""
-        note=""
-        if [[ -n $needed_by ]]; then
-            color=$C_CYAN
-            note="  needed by $needed_by"
-        fi
-        printf '\033[2K  %s%s%s%s %-9s%s%s\n' "$style" "$color" "$lead" "$mark" "$name" "$note" "$C_OFF"
-        PICK_LINES=$((PICK_LINES + 1))
     done
-
-    name=${PICK_NAMES[$PICK_CURSOR]}
-    line=$(comp "$name" DESC)
-    if [[ -n $(comp "$name" REQUIRES) ]]; then line="$line (also installs: $(comp "$name" REQUIRES))"; fi
-    # Truncate to the terminal width: a wrapped line would break the redraw arithmetic.
-    printf '\033[2K\n\033[2K  %s%s%s\n' "$C_DIM" "${line:0:$((cols - 4))}" "$C_OFF"
-    printf '\033[2K  %sup/down move   space toggle   a all   n none   enter confirm   esc quit%s\n' "$C_DIM" "$C_OFF"
-    PICK_LINES=$((PICK_LINES + 3))
-}
-
-# pick_read_key - read one keypress and print its meaning: up down space enter all none quit other.
-# Arrow keys arrive as ESC [ A/B and Esc alone quits. The two are told apart by whether more bytes
-# follow straight away (they arrive together over a terminal or ssh).
-pick_read_key() {
-    local key rest="" rc=0
-    IFS= read -rsn1 key || {
-        echo quit; return
-    }
-    case $key in
-    $'\033')
-        # bash 3.2 (macOS) only takes whole seconds and rejects 0.1 with status 1, whereas a real
-        # timeout is above 128. In that case wait a second: Esc is slower there, but works.
-        read -rsn2 -t 0.1 rest 2>/dev/null || rc=$?
-        if ((rc == 1)); then read -rsn2 -t 1 rest || true; fi
-        case $rest in
-        '[A') echo up ;;
-        '[B') echo down ;;
-        '') echo quit ;;
-        *) echo other ;;
-        esac
-        ;;
-    k) echo up ;;
-    j) echo down ;;
-    ' ') echo space ;;
-    '') echo enter ;;
-    a) echo all ;;
-    n) echo none ;;
-    *) echo other ;;
-    esac
-}
-
-# pick - run the picker; every component starts selected. Sets SELECTED, or exits if the user quits.
-pick() {
-    local category component i
-
-    PICK_COUNT=0
-    for category in $CATEGORIES; do
-        for component in $COMPONENTS; do
-            if [[ $(comp "$component" CATEGORY) == "$category" ]]; then
-                PICK_NAMES[PICK_COUNT]=$component
-                PICK_CAT[PICK_COUNT]=$category
-                PICK_SEL[PICK_COUNT]=1
-                PICK_COUNT=$((PICK_COUNT + 1))
-            fi
-        done
-    done
-
-    printf '\n  Select what to install (%s, %s)   %s[+]%s = needed by something you selected\n' \
-        "$OS" "$PM" "$C_CYAN" "$C_OFF"
-    printf '\033[?25l' # hide the cursor while the list is up
-    pick_draw
-    PICK_SHOWN=1
-    while true; do
-        case $(pick_read_key) in
-        up) if ((PICK_CURSOR > 0)); then PICK_CURSOR=$((PICK_CURSOR - 1)); fi ;;
-        down) if ((PICK_CURSOR < PICK_COUNT - 1)); then PICK_CURSOR=$((PICK_CURSOR + 1)); fi ;;
-        space) PICK_SEL[PICK_CURSOR]=$((1 - PICK_SEL[PICK_CURSOR])) ;;
-        all) for ((i = 0; i < PICK_COUNT; i++)); do PICK_SEL[i]=1; done ;;
-        none) for ((i = 0; i < PICK_COUNT; i++)); do PICK_SEL[i]=0; done ;;
-        quit) exit 0 ;; # cleanup erases the picker
-        enter)
-            PICK_SHOWN=0; break
-            ;; # keep the final list on screen
-        esac
-        printf '\033[%dA' "$PICK_LINES" # back to the top of the list
-        pick_draw
-    done
-    printf '\033[?25h\n'
-
-    SELECTED=""
-    for ((i = 0; i < PICK_COUNT; i++)); do
-        if ((PICK_SEL[i])); then SELECTED="$SELECTED ${PICK_NAMES[$i]}"; fi
-    done
-    SELECTED=${SELECTED# }
 }
 
 # =============================================================================================
-# Planning
+# Overview, plan and summary
 # =============================================================================================
 
-# resolve_deps
-#   Add everything the selected components need (see deps_of) to SELECTED and record what was added
-#   in ADDED.
-resolve_deps() {
-    local component dep
-    ADDED=""
-    for component in $SELECTED; do
-        for dep in $(deps_of "$component"); do
-            if ! has_word "$SELECTED" "$dep"; then
-                SELECTED="$SELECTED $dep"
-                ADDED="$ADDED $dep"
+# list_configs - print every config, grouped: whether it is linked, its description, what it
+# requires and what requires it.
+list_configs() {
+    local group k v by req
+    for group in $CONFIG_GROUPS; do
+        group_title "$group"
+        printf '%s%s%s\n' "$C_UL" "$GROUP_OUT" "$C_OFF"
+        for k in $CONFIGS; do
+            v="GROUP_$k"
+            [[ ${!v} == "$group" ]] || continue
+            link_state "$k"
+            v="DESC_$k"
+            printf '  %s%-9s%s %-7s %s\n' "$C_BOLD" "$k" "$C_OFF" "$LINK_STATE" "${!v}"
+            v="REQ_$k" && req=${!v}
+            by=$(required_by "$k")
+            if [[ -n $req || -n $by ]]; then
+                printf '  %18s%s%s%s%s\n' "" "$C_DIM" "${req:+requires: $req}" "${req:+${by:+   }}${by:+required by: $by}" "$C_OFF"
             fi
         done
     done
 }
 
-# all_pkgs
-#   Print the deduplicated system packages needed by `base` and every selected component.
-all_pkgs() {
-    local component pkg out=""
-    for component in base $SELECTED; do
-        for pkg in $(comp "$component" "PKGS_$PM"); do
-            if ! has_word "$out" "$pkg"; then out="$out $pkg"; fi
-        done
+# show_config NAME - print everything about config NAME: description, requirements, packages,
+# links and their state, and whether it has a setup function.
+show_config() {
+    local v l dst state by
+    v="GROUP_$1" && group_title "${!v}"
+    v="DESC_$1"
+    printf '%s%s%s (%s)\n  %s\n' "$C_BOLD" "$1" "$C_OFF" "$GROUP_OUT" "${!v}"
+    v="REQ_$1" && printf '  requires:     %s\n' "${!v:--}"
+    by=$(required_by "$1")
+    printf '  required by:  %s\n' "${by:--}"
+    v="PKGS_$1_dnf" && printf '  dnf:          %s\n' "${!v:--}"
+    v="PKGS_$1_brew" && printf '  brew:         %s\n' "${!v:--}"
+    v="LINKS_$1"
+    for l in ${!v}; do
+        dst=$(home "${l#*:}") state="${C_DIM}not linked$C_OFF"
+        if [[ -L $dst && $dst -ef $REPO/${l%%:*} ]]; then state="${C_GREEN}linked$C_OFF"; fi
+        printf '  link:         %s -> %s  %s\n' "${l#*:}" "${l%%:*}" "$state"
     done
-    printf '%s\n' "${out# }"
+    if declare -F "setup_$1" >/dev/null; then
+        printf '  setup:        setup_%s in installer/config/%s.sh\n' "$1" "$1"
+    fi
 }
 
-# show_plan - tell the user what is about to happen.
+# show_plan - tell the user what is about to happen: removals, then installs with their packages
+# and the configs whose setup function runs.
 show_plan() {
-    local component ordered="" links=""
-    for component in $RUN_ORDER; do
-        if has_word "$SELECTED" "$component"; then
-            if has_word "$ADDED" "$component"; then
-                ordered="$ordered $C_CYAN$component$C_OFF"
-            else
-                ordered="$ordered $component"
-            fi
-            if [[ -d $REPO/$component ]]; then links="$links $component"; fi
-        fi
-    done
-
+    local k line="" setups=""
     log "Plan for $OS ($PM)"
-    printf '    install:   %s\n' "${ordered# }"
-    if [[ -n $ADDED ]]; then printf '    %sneeded by your selection (highlighted above): %s%s\n' "$C_CYAN" "${ADDED# }" "$C_OFF"; fi
+    if [[ -n $REMOVE ]]; then printf '    remove:   %s%s%s\n' "$C_RED" "$REMOVE" "$C_OFF"; fi
+    [[ -n $ORDER ]] || return 0
+    for k in $ORDER; do
+        if has_word "$ADDED" "$k"; then line="$line $C_CYAN$k$C_OFF"; else line="$line $C_GREEN$k$C_OFF"; fi
+        if declare -F "setup_$k" >/dev/null; then setups="$setups $k"; fi
+    done
+    printf '    install: %s\n' "$line"
+    if [[ -n $ADDED ]]; then printf '    %srequired by your selection:%s%s\n' "$C_CYAN" "$ADDED" "$C_OFF"; fi
     # shellcheck disable=SC2046
-    printf '    packages:  %s\n' "$(pm_missing $(all_pkgs))"
-    printf '    link:      %s\n' "${links# }"
+    printf '    packages: %s\n' "$(pm_missing $(all_pkgs))"
+    printf '    setup:   %s\n' "$setups"
 }
 
-# summary - closing notes: what the installer cannot do for the user.
+# summary - what worked, what did not, and what the installer cannot do for the user.
 summary() {
     local key missing=""
     echo
-    log "done"
+    if [[ -n $DONE ]]; then log "done:$DONE"; fi
+    if [[ -n $FAILED ]]; then warn "failed:$FAILED (see the errors above)"; fi
+    if [[ -n $SKIPPED ]]; then warn "skipped, because something they require failed:$SKIPPED"; fi
 
-    if has_word "$SELECTED" ssh; then
+    if has_word "$ORDER" ssh && has_word "$DONE" ssh; then
         for key in personal work uni; do
             if [[ ! -f $HOME/.ssh/${key}_ed25519 ]]; then missing="$missing $HOME/.ssh/${key}_ed25519"; fi
         done
@@ -889,46 +639,34 @@ summary() {
 
 usage() {
     cat <<EOF
-Usage: ./install.sh [options] [component ...]
+Usage: ./install.sh [options] [config ...]
 
-With no components in a terminal, an interactive picker opens.
+Links the named configs (and the configs they require) into \$HOME, after installing the
+packages their installer/config/<name>.sh lists, and runs their setup.
 
 Options:
-  -a, --all       install every component
+  -u, --uninstall remove the links of the named configs and put back what they replaced
+  -a, --all       every config
   -y, --yes       do not ask for confirmation
-  -n, --dry-run   show what would be installed and stop
-  -l, --list      list the components
+  -n, --dry-run   show what would happen and stop
+  -l, --list      list the configs and their requirements; with names, show those in detail
   -h, --help      show this help
-
-Components: $COMPONENTS
 EOF
 }
 
-list_components() {
-    local category component
-    for category in $CATEGORIES; do
-        printf '%s\n' "$(category_title "$category")"
-        for component in $COMPONENTS; do
-            if [[ $(comp "$component" CATEGORY) == "$category" ]]; then
-                printf '  %-10s %s\n' "$component" "$(comp "$component" DESC)"
-            fi
-        done
-    done
-}
-
 main() {
-    local all=0 given="" component
+    local all=0 list=0 given="" k r v
 
     while (($#)); do
         case $1 in
+        -u | --uninstall) UNINSTALL=1 ;;
         -a | --all) all=1 ;;
         -y | --yes) ASSUME_YES=1 ;;
         -n | --dry-run) DRY_RUN=1 ;;
-        -l | --list)
-            list_components; return 0
-            ;;
+        -l | --list) list=1 ;;
         -h | --help)
-            usage; return 0
+            usage
+            return 0
             ;;
         -*)
             usage >&2
@@ -938,48 +676,70 @@ main() {
         esac
         shift
     done
-    given=${given# }
+
+    load_configs
+    for k in $given; do
+        is_config "$k" || die "unknown config '$k' (see ./install.sh --list)"
+    done
+
+    if ((list)); then
+        if [[ -z $given ]]; then
+            list_configs
+        else
+            for k in $given; do show_config "$k" && echo; done
+        fi
+        return 0
+    fi
+
+    if ((all)); then
+        given=$CONFIGS
+    elif [[ -z $given ]]; then
+        usage >&2
+        die "nothing selected: name configs or pass --all (see ./install.sh --list)"
+    fi
+    if ((UNINSTALL)); then REMOVE=${given# }; else WANT=${given# }; fi
 
     [[ $EUID -ne 0 ]] || die "run as your normal user, not root (sudo is used where needed)"
     detect_platform
     prepare_pm
 
-    # Where the selection comes from: --all, names on the command line, or the picker.
-    if ((all)); then
-        SELECTED=$COMPONENTS
-    elif [[ -n $given ]]; then
-        SELECTED=$given
-    elif [[ -t 0 && -t 1 ]]; then
-        pick
-    else
-        die "nothing selected: run in a terminal for the picker, or pass component names or --all"
-    fi
-    for component in $SELECTED; do
-        has_word "$COMPONENTS" "$component" || die "unknown component '$component' (components: $COMPONENTS)"
+    # Installing brings what WANT requires.
+    for k in $WANT; do order_add "$k"; done
+    for k in $ORDER; do
+        if ! has_word "$WANT" "$k"; then ADDED="$ADDED $k"; fi
     done
-    if [[ -z $SELECTED ]]; then
-        log "nothing selected"
-        return 0
-    fi
 
-    resolve_deps
     show_plan
+    for k in $CONFIGS; do
+        has_word "$REMOVE" "$k" && continue
+        link_state "$k"
+        [[ $LINK_STATE == linked ]] || continue
+        v="REQ_$k"
+        for r in ${!v}; do
+            if has_word "$REMOVE" "$r"; then warn "$k stays linked but requires $r"; fi
+        done
+    done
     if ((DRY_RUN)); then return 0; fi
     confirm "Proceed?" || {
-        log "aborted"; return 0
+        log "aborted"
+        return 0
     }
 
-    # shellcheck disable=SC2046
-    pm_install $(all_pkgs)
-    for component in $RUN_ORDER; do
-        if has_word "$SELECTED" "$component"; then
-            log "component: $component"
-            "install_$component"
+    if [[ -n $REMOVE ]]; then run_all uninstall_config "$REMOVE"; fi
+    if [[ -n $ORDER ]]; then
+        # All packages in one call is fastest. If that fails (say, one package does not exist),
+        # each config installs its own in install_config, so the failure stays with that config.
+        # shellcheck disable=SC2046
+        if ! pm_install $(all_pkgs); then
+            warn "installing all packages at once failed; each config tries its own"
+            v="BASE_PKGS_$PM"
+            # shellcheck disable=SC2086
+            pm_install ${!v} || die "the base packages could not be installed: ${!v}"
         fi
-    done
-
+        run_all install_config "$ORDER"
+    fi
     summary
-    return "$FAILED"
+    [[ -z $FAILED ]]
 }
 
 # Run main unless this file is being sourced (which lets the functions be tested one by one).
