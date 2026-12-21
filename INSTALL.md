@@ -63,7 +63,7 @@ summary (failures, missing private ssh keys, where replaced files went).
 | Software  | `zsh`      | `~/.zshenv`, `~/.zshrc`                                    | `starship`            |
 | AI        | `ai`       | `~/.claude/CLAUDE.md`                                      |                       |
 | AI        | `claude`   | `~/.claude/settings.json`                                  | `ai`                  |
-| AI        | `opencode` | `~/.config/opencode/opencode.jsonc`                        | `ai`                  |
+| AI        | `opencode` | `opencode.jsonc` and `cli.json` in `~/.config/opencode`    | `ai`                  |
 | Languages | `cpp`      | `~/.clang-format`, `~/.clang-tidy`, `~/.config/clangd`     |                       |
 | Languages | `node`     | (nothing: nvm and Node, which the Neovim config needs)     |                       |
 | Languages | `rust`     | (nothing: the Rust toolchain, which the Neovim config needs) |                     |
