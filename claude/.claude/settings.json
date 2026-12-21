@@ -1,7 +1,71 @@
 {
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "respectGitignore": true,
+  "cleanupPeriodDays": 30,
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
+  "permissions": {
+    "allow": [
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git blame *)",
+      "Bash(git branch)",
+      "Bash(cargo build *)",
+      "Bash(cargo check *)",
+      "Bash(cargo test *)",
+      "Bash(cargo clippy *)",
+      "Bash(cargo fmt *)",
+      "Bash(cmake *)",
+      "Bash(ninja *)",
+      "Bash(make *)",
+      "Bash(ctest *)",
+      "Bash(clang-format *)",
+      "Bash(clang-tidy *)",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Bash(rm *)"
+    ],
+    "deny": [
+      "Read(*.env)",
+      "Read(*.env.*)",
+      "Read(secrets/**)",
+      "Read(~/dev/**/*.env)",
+      "Read(~/dev/**/*.env.*)",
+      "Read(~/dev/**/secrets/**)",
+      "Read(~/.ssh/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(~/.codex/auth.json)",
+      "Read(~/.config/opencode/service.json)",
+      "Read(~/.local/share/opencode/opencode.db*)",
+      "Read(~/.config/gh/hosts.yml)",
+      "Read(~/.netrc)",
+      "Read(~/.cargo/credentials.toml)"
+    ],
+    "ask": [
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(git reset *)",
+      "Bash(git rebase *)",
+      "Bash(git checkout *)",
+      "Bash(git restore *)",
+      "Bash(git stash *)",
+      "Bash(git clean *)",
+      "Bash(cargo add *)",
+      "Bash(sudo *)",
+      "Bash(dnf *)"
+    ],
+    "defaultMode": "auto"
+  },
+  "model": "opus",
   "enabledPlugins": {
     "cc-plugin-agents-md@builtin": true,
-    "ponytail@ponytail": true
+    "ponytail@ponytail": false
   },
   "extraKnownMarketplaces": {
     "ponytail": {
@@ -11,15 +75,16 @@
       }
     }
   },
+  "spinnerTipsEnabled": false,
   "modelSettings": {
-    "claude-haiku-5-5": {
-      "effortLevel": "low"
+    "claude-opus-5-5": {
+      "effortLevel": "high"
     },
     "claude-sonnet-5-5": {
       "effortLevel": "high"
     },
-    "claude-opus-5-5": {
-      "effortLevel": "high"
+    "claude-haiku-5-5": {
+      "effortLevel": "low"
     }
   },
   "pluginConfigs": {
@@ -30,11 +95,13 @@
       }
     }
   },
-  "theme": "dark",
-  "switchModelsOnFlag": false,
-  "voiceEnabled": true,
+  "autoUpdatesChannel": "stable",
   "voice": {
     "enabled": true,
     "mode": "hold"
-  }
+  },
+  "theme": "dark",
+  "preferredNotifChannel": "terminal_bell",
+  "switchModelsOnFlag": false,
+  "voiceEnabled": true
 }
