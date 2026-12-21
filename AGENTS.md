@@ -18,7 +18,7 @@ Personal dotfiles for Fedora and macOS, linked into `$HOME` by `install.sh` as t
 
 ## How I work
 
-General rules (answer and coding style) are in `ai/.claude/CLAUDE.md`, linked to `~/.claude/CLAUDE.md`.
+General rules (answer and coding style) are in `ai/.claude/CLAUDE.md`, linked to `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`.
 
 - **Keep the installer and docs in line with the repo.** After any change that affects what gets installed or linked (a new or renamed config file or folder, a new LSP server, parser or plugin, a changed package or tool), update the config's file in `installer/config/` and `INSTALL.md` in the same change, before calling it done.
 - **Commit messages**, if asked: lowercase, short, no prefix ("status sign fix").
@@ -26,15 +26,16 @@ General rules (answer and coding style) are in `ai/.claude/CLAUDE.md`, linked to
 ## Layout
 
 One top-level folder per config, named like it, mirroring `$HOME` (`zsh/.zshrc` is linked to `~/.zshrc`):
-`nvim zsh starship ghostty git ssh ai claude opencode cpp`. `installer/config/<name>.sh` says what
+`nvim zsh starship ghostty git ssh ai claude codex opencode cpp`. `installer/config/<name>.sh` says what
 of it is linked where; `rust` and `node` have a config file but no folder. `installer/nvim-bootstrap.lua`
 is run by `setup_nvim` in headless neovim.
 
-- Never link `~/.ssh`, `~/.claude` or `~/.config/opencode` as a whole folder: they hold private keys, Claude Code's login and history, and a password (`service.json`), which would then land in the repo. Their config files link them file by file, and the installer refuses to link through a folder that is a link into the repo.
+- Never link `~/.ssh`, `~/.claude`, `~/.codex` or `~/.config/opencode` as a whole folder: they hold private keys, the logins and history of Claude Code and Codex, and a password (`service.json`), which would then land in the repo. Their config files link them file by file, and the installer refuses to link through a folder that is a link into the repo.
 - Never link a `CLAUDE.md` or `AGENTS.md` to `~/`: it would load in every project under the home folder (and a `~/CLAUDE.md` makes Claude Code skip their `AGENTS.md`).
 - Project rules go in this `AGENTS.md`; do not add a `CLAUDE.md` next to it, Claude Code would read that instead. It reads `AGENTS.md` only while `cc-plugin-agents-md@builtin` is `true` in `claude/.claude/settings.json`. Never create `~/.config/opencode/AGENTS.md`: opencode would stop reading `~/.claude/CLAUDE.md`.
 - `claude/.claude/settings.json` also changes when Claude Code saves a setting (`/config`, plugins). `opencode.jsonc` holds shared opencode settings; machine-specific ones stay in the unmanaged `~/.config/opencode/opencode.json`.
-- A tool's own installer must not edit `~/.zshrc` or `~/.zshenv` (symlinks into the repo); rustup runs with `--no-modify-path` and nvm is cloned, not installed with its script. Claude Code and opencode are installed by hand, not by the installer.
+- `codex/.codex/config.toml` also changes when Codex saves something (trusted project paths, `/model`, plugins, trusted hooks): check its diff before committing. `~/.codex/rules` is linked as a folder because Codex ignores a `.rules` file that is a link; the `default.rules` Codex writes there is in `.gitignore`. An `allow` rule runs the command outside the sandbox, past the read denies.
+- A tool's own installer must not edit `~/.zshrc` or `~/.zshenv` (symlinks into the repo); rustup runs with `--no-modify-path` and nvm is cloned, not installed with its script. Claude Code, Codex and opencode are installed by hand, not by the installer.
 
 ## Neovim (`nvim/.config/nvim`)
 

@@ -5,9 +5,9 @@
 the system packages it needs, the configs it requires, and a `setup_<name>` function for downloads
 and commands. If this document and those files disagree, the files win.
 
-**Programs are not installed.** Neovim, Ghostty, zsh, git, Claude Code and opencode are expected to
-be there (on Fedora, Ghostty comes from the COPR `scottames/ghostty`). A config only brings what it
-needs beyond the program: ripgrep for the Neovim config, the font for the Ghostty config, and so on.
+**Programs are not installed.** Neovim, Ghostty, zsh, git, Claude Code, Codex and opencode are
+expected to be there (on Fedora, Ghostty comes from the COPR `scottames/ghostty`). A config only
+brings what it needs beyond the program: ripgrep for the Neovim config, the font for the Ghostty config, and so on.
 
 Platforms: **Fedora** (dnf) and **macOS** (Homebrew), chosen automatically. Runs on macOS's bash 3.2.
 
@@ -15,7 +15,7 @@ Platforms: **Fedora** (dnf) and **macOS** (Homebrew), chosen automatically. Runs
 install.sh                    the installer
 installer/config/<name>.sh    one config each (see "Config files")
 installer/nvim-bootstrap.lua  run by setup_nvim, in headless neovim
-nvim/ zsh/ starship/ ghostty/ git/ ssh/ ai/ claude/ opencode/ cpp/
+nvim/ zsh/ starship/ ghostty/ git/ ssh/ ai/ claude/ codex/ opencode/ cpp/
                               the files that get linked; each folder mirrors $HOME
 ```
 
@@ -63,6 +63,7 @@ summary (failures, missing private ssh keys, where replaced files went).
 | Software  | `zsh`      | `~/.zshenv`, `~/.zshrc`                                    | `starship`            |
 | AI        | `ai`       | `~/.claude/CLAUDE.md`                                      |                       |
 | AI        | `claude`   | `~/.claude/settings.json`                                  | `ai`                  |
+| AI        | `codex`    | `AGENTS.md`, `config.toml` and `rules` (folder) in `~/.codex` |                    |
 | AI        | `opencode` | `opencode.jsonc` and `cli.json` in `~/.config/opencode`    | `ai`                  |
 | Languages | `cpp`      | `~/.clang-format`, `~/.clang-tidy`, `~/.config/clangd`     |                       |
 | Languages | `node`     | (nothing: nvm and Node, which the Neovim config needs)     |                       |
@@ -76,10 +77,12 @@ Why the requirements exist:
 * `zsh` → `starship`: `.zshrc` runs `starship init` unconditionally.
 * `git` → `ssh`: commits are signed with the ssh keys that config points to.
 * `claude`, `opencode` → `ai`: both read `~/.claude/CLAUDE.md` (opencode only while
-  `~/.config/opencode/AGENTS.md` does not exist).
+  `~/.config/opencode/AGENTS.md` does not exist). `codex` does not need `ai`: it links the same file
+  itself, as `~/.codex/AGENTS.md`.
 
-`~/.ssh`, `~/.claude` and `~/.config/opencode` hold private keys, Claude Code's login and history,
-and opencode's password, so their files are linked one by one. The installer refuses to link
+`~/.ssh`, `~/.claude`, `~/.codex` and `~/.config/opencode` hold private keys, the logins and history
+of Claude Code and Codex, and opencode's password, so their files are linked one by one (of
+`~/.codex`, also the `rules` folder: Codex ignores a rules file that is itself a link). The installer refuses to link
 through a folder that is itself a link into the repo.
 
 What the setup functions do:
@@ -96,6 +99,7 @@ What the setup functions do:
   unless fontconfig knows it; `fc-cache`.
 * `zsh`: make zsh the login shell (`sudo usermod -s` on Fedora, `chsh -s` on macOS).
 * `ssh`: `chmod 700 ~/.ssh`; Fedora: enable the systemd user `ssh-agent.socket` if it exists.
+* `codex`: install the ponytail plugin with `codex plugin`; only a warning if Codex is not installed.
 * `cpp` (macOS): link `clangd clang-format clang-tidy` from keg-only `llvm` into `~/.local/bin`.
 
 ## Config files
@@ -132,9 +136,9 @@ A new group also needs a title in `group_title` and a place in `CONFIG_GROUPS` i
 
 ## What the installer does not do
 
-* Install the programs themselves (Neovim, Ghostty, zsh, git, Claude Code, opencode, …).
+* Install the programs themselves (Neovim, Ghostty, zsh, git, Claude Code, Codex, opencode, …).
 * Copy your **private ssh keys**. Signed commits and pushes need them; the summary lists missing
   ones (`~/.ssh/{personal,work,uni}_ed25519`).
 * Install **Homebrew** or the **Xcode command line tools** on macOS.
-* **Log in** to Claude Code or opencode.
+* **Log in** to Claude Code, Codex or opencode, or trust ponytail's hooks in Codex (`/hooks`).
 * Remove packages or downloads on `--uninstall`.

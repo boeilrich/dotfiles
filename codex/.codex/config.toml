@@ -1,0 +1,54 @@
+#:schema https://developers.openai.com/codex/config-schema.json
+# ~/.codex/config.toml. Codex writes here too: trusted projects, /model, plugins.
+
+model_reasoning_effort = "high"
+
+# "auto_review" would also let the reviewer, not me, answer the prompts in rules/dotfiles.rules.
+approval_policy = "on-request"
+approvals_reviewer = "user"
+
+# Commands run in this sandbox without asking; leaving it needs approval. Do not add sandbox_mode:
+# Codex then ignores the profile, including its denies.
+default_permissions = "dev"
+
+[permissions.dev]
+description = "Workspace writes and network, no access to secrets"
+extends = ":workspace"
+
+[permissions.dev.network]
+enabled = true
+
+[permissions.dev.filesystem]
+glob_scan_max_depth = 6
+"~/.ssh" = "deny"
+"~/.gnupg" = "deny"
+"~/.codex/auth.json" = "deny"
+"~/.claude/.credentials.json" = "deny"
+"~/.config/opencode/service.json" = "deny"
+"~/.local/share/opencode/opencode.db*" = "deny"
+"~/.config/gh/hosts.yml" = "deny"
+"~/.netrc" = "deny"
+"~/.cargo/credentials.toml" = "deny"
+# the other projects; the current one is below
+"~/dev/**/*.env" = "deny"
+"~/dev/**/*.env.*" = "deny"
+"~/dev/**/secrets/**" = "deny"
+# cargo stores downloaded crates here
+"~/.cargo/registry" = "write"
+"~/.cargo/git" = "write"
+
+[permissions.dev.filesystem.":workspace_roots"]
+"**/*.env" = "deny"
+"**/*.env.*" = "deny"
+"**/secrets/**" = "deny"
+
+[tui]
+show_tooltips = false
+notification_method = "bel"
+
+[marketplaces.ponytail]
+source_type = "git"
+source = "https://github.com/DietrichGebert/ponytail.git"
+
+[plugins."ponytail@ponytail"]
+enabled = true

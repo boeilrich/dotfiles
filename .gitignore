@@ -7,3 +7,6 @@
 *.swo
 *.tmp
 *.bak
+
+# commands approved in Codex, per machine
+codex/.codex/rules/default.rules
