@@ -15,8 +15,11 @@ Platforms: **Fedora** (dnf) and **macOS** (Homebrew), chosen automatically. Runs
 install.sh                    the installer
 installer/config/<name>.sh    one config each (see "Config files")
 installer/nvim-bootstrap.lua  run by setup_nvim, in headless neovim
-nvim/ zsh/ starship/ ghostty/ git/ ssh/ ai/ claude/ codex/ opencode/ cpp/
+nvim/ zsh/ starship/ ghostty/ git/ ssh/ cpp/
                               the files that get linked; each folder mirrors $HOME
+ai/claude/ ai/codex/ ai/opencode/
+                              the same, for the AI configs
+ai/AGENTS.md                  global instructions, linked by claude, codex and opencode
 ```
 
 ## Running it
@@ -61,10 +64,9 @@ summary (failures, missing private ssh keys, where replaced files went).
 | Software  | `ssh`      | `~/.ssh/config` and the three `.pub` keys, each on its own |                       |
 | Software  | `starship` | `~/.config/starship.toml`                                  |                       |
 | Software  | `zsh`      | `~/.zshenv`, `~/.zshrc`                                    | `starship`            |
-| AI        | `ai`       | `~/.claude/CLAUDE.md`                                      |                       |
-| AI        | `claude`   | `~/.claude/settings.json`                                  | `ai`                  |
+| AI        | `claude`   | `CLAUDE.md` and `settings.json` in `~/.claude`             |                       |
 | AI        | `codex`    | `AGENTS.md`, `config.toml` and `rules` (folder) in `~/.codex` |                    |
-| AI        | `opencode` | `opencode.jsonc` and `cli.json` in `~/.config/opencode`    | `ai`                  |
+| AI        | `opencode` | `AGENTS.md`, `opencode.jsonc` and `cli.json` in `~/.config/opencode` |           |
 | Languages | `cpp`      | `~/.clang-format`, `~/.clang-tidy`, `~/.config/clangd`     |                       |
 | Languages | `node`     | (nothing: nvm and Node, which the Neovim config needs)     |                       |
 | Languages | `rust`     | (nothing: the Rust toolchain, which the Neovim config needs) |                     |
@@ -76,9 +78,10 @@ Why the requirements exist:
   provide.
 * `zsh` → `starship`: `.zshrc` runs `starship init` unconditionally.
 * `git` → `ssh`: commits are signed with the ssh keys that config points to.
-* `claude`, `opencode` → `ai`: both read `~/.claude/CLAUDE.md` (opencode only while
-  `~/.config/opencode/AGENTS.md` does not exist). `codex` does not need `ai`: it links the same file
-  itself, as `~/.codex/AGENTS.md`.
+
+`claude`, `codex` and `opencode` each link `ai/AGENTS.md` themselves (as `~/.claude/CLAUDE.md`,
+`~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md`), so none of them requires another. opencode
+reads its own `AGENTS.md` instead of `~/.claude/CLAUDE.md`: both are the same file.
 
 `~/.ssh`, `~/.claude`, `~/.codex` and `~/.config/opencode` hold private keys, the logins and history
 of Claude Code and Codex, and opencode's password, so their files are linked one by one (of

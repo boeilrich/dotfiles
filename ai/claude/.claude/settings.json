@@ -103,5 +103,7 @@
   "theme": "dark",
   "preferredNotifChannel": "terminal_bell",
   "switchModelsOnFlag": false,
-  "voiceEnabled": true
+  "voiceEnabled": true,
+  "agentPushNotifEnabled": true,
+  "inputNeededNotifEnabled": true
 }

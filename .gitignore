@@ -9,4 +9,4 @@
 *.bak
 
 # commands approved in Codex, per machine
-codex/.codex/rules/default.rules
+ai/codex/.codex/rules/default.rules
