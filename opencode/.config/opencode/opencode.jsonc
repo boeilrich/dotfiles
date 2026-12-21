@@ -5,8 +5,6 @@
   "update": "auto",
   "share": "disabled",
 
-  "plugins": ["@dietrichgebert/ponytail"],
-
   // Last matching rule wins. opencode itself allows whatever no rule matches.
   "permissions": [
     // unlisted commands

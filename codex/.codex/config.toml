@@ -45,10 +45,3 @@ glob_scan_max_depth = 6
 [tui]
 show_tooltips = false
 notification_method = "bel"
-
-[marketplaces.ponytail]
-source_type = "git"
-source = "https://github.com/DietrichGebert/ponytail.git"
-
-[plugins."ponytail@ponytail"]
-enabled = true

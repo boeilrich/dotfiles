@@ -7,13 +7,3 @@ LINKS_codex="
     codex/.codex/config.toml:~/.codex/config.toml
     codex/.codex/rules:~/.codex/rules
 "
-
-# setup_codex - install the ponytail plugin: config.toml only enables it. Both commands can be re-run.
-setup_codex() {
-    if ! have codex; then
-        warn "codex is not installed: install it, then run ./install.sh codex again for its ponytail plugin"
-        return 0
-    fi
-    codex plugin marketplace add DietrichGebert/ponytail
-    codex plugin add ponytail@ponytail
-}

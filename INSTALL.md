@@ -99,7 +99,6 @@ What the setup functions do:
   unless fontconfig knows it; `fc-cache`.
 * `zsh`: make zsh the login shell (`sudo usermod -s` on Fedora, `chsh -s` on macOS).
 * `ssh`: `chmod 700 ~/.ssh`; Fedora: enable the systemd user `ssh-agent.socket` if it exists.
-* `codex`: install the ponytail plugin with `codex plugin`; only a warning if Codex is not installed.
 * `cpp` (macOS): link `clangd clang-format clang-tidy` from keg-only `llvm` into `~/.local/bin`.
 
 ## Config files
@@ -140,5 +139,5 @@ A new group also needs a title in `group_title` and a place in `CONFIG_GROUPS` i
 * Copy your **private ssh keys**. Signed commits and pushes need them; the summary lists missing
   ones (`~/.ssh/{personal,work,uni}_ed25519`).
 * Install **Homebrew** or the **Xcode command line tools** on macOS.
-* **Log in** to Claude Code, Codex or opencode, or trust ponytail's hooks in Codex (`/hooks`).
+* **Log in** to Claude Code, Codex or opencode.
 * Remove packages or downloads on `--uninstall`.
