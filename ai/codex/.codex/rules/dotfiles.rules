@@ -1,4 +1,4 @@
-# Commands that always ask. No "allow" rules: they would run the command outside the sandbox, where
+# Require review even inside the sandbox. No "allow" rules: they would run outside the sandbox, where
 # the denies in config.toml do not apply. Codex saves its own rules in default.rules (not in Git).
 
 prefix_rule(
@@ -8,4 +8,4 @@ prefix_rule(
     not_match = ["git status", "git diff"],
 )
 prefix_rule(pattern = ["cargo", "add"], decision = "prompt")
-prefix_rule(pattern = [["sudo", "dnf"]], decision = "prompt")
+prefix_rule(pattern = [["sudo", "dnf", "brew"]], decision = "prompt")

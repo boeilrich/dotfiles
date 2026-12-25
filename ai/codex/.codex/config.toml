@@ -3,7 +3,7 @@
 
 model_reasoning_effort = "high"
 
-# "auto_review" would also let the reviewer, not me, answer the prompts in rules/dotfiles.rules.
+# Keep Git approvals manual. Auto-review also handles explicit prompt rules.
 approval_policy = "on-request"
 approvals_reviewer = "user"
 
@@ -33,6 +33,7 @@ glob_scan_max_depth = 6
 "~/dev/**/*.env" = "deny"
 "~/dev/**/*.env.*" = "deny"
 "~/dev/**/secrets/**" = "deny"
+"/private/tmp" = "write"
 # cargo stores downloaded crates here
 "~/.cargo/registry" = "write"
 "~/.cargo/git" = "write"

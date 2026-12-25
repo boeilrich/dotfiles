@@ -7,32 +7,6 @@
 
   // Last matching rule wins. opencode itself allows whatever no rule matches.
   "permissions": [
-    // unlisted commands
-    { "action": "shell", "resource": "*", "effect": "ask" },
-
-    // allow; not cat, grep or find: read denies are not documented to cover shell commands
-    { "action": "shell", "resource": "ls *", "effect": "allow" },
-    { "action": "shell", "resource": "pwd", "effect": "allow" },
-    { "action": "shell", "resource": "git status *", "effect": "allow" },
-    { "action": "shell", "resource": "git diff *", "effect": "allow" },
-    { "action": "shell", "resource": "git log *", "effect": "allow" },
-    { "action": "shell", "resource": "git show *", "effect": "allow" },
-    { "action": "shell", "resource": "git blame *", "effect": "allow" },
-    { "action": "shell", "resource": "git branch", "effect": "allow" },
-    { "action": "shell", "resource": "cargo build *", "effect": "allow" },
-    { "action": "shell", "resource": "cargo check *", "effect": "allow" },
-    { "action": "shell", "resource": "cargo test *", "effect": "allow" },
-    { "action": "shell", "resource": "cargo clippy *", "effect": "allow" },
-    { "action": "shell", "resource": "cargo fmt *", "effect": "allow" },
-    { "action": "shell", "resource": "cmake *", "effect": "allow" },
-    { "action": "shell", "resource": "ninja *", "effect": "allow" },
-    { "action": "shell", "resource": "make *", "effect": "allow" },
-    { "action": "shell", "resource": "ctest *", "effect": "allow" },
-    { "action": "shell", "resource": "clang-format *", "effect": "allow" },
-    { "action": "shell", "resource": "clang-tidy *", "effect": "allow" },
-    { "action": "shell", "resource": "curl *", "effect": "allow" },
-    { "action": "shell", "resource": "wget *", "effect": "allow" },
-    { "action": "shell", "resource": "rm *", "effect": "allow" },
 
     // ask
     { "action": "shell", "resource": "git add *", "effect": "ask" },
@@ -47,10 +21,15 @@
     { "action": "shell", "resource": "cargo add *", "effect": "ask" },
     { "action": "shell", "resource": "sudo *", "effect": "ask" },
     { "action": "shell", "resource": "dnf *", "effect": "ask" },
+    { "action": "shell", "resource": "brew *", "effect": "ask" },
 
     // Outside the project: also covers grep, which ignores the read denies below. Denied, not only
     // asked, for keys: --auto approves whatever is not denied.
     { "action": "external_directory", "resource": "*", "effect": "ask" },
+    { "action": "external_directory", "resource": "/tmp/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "/private/tmp/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/.cargo/registry/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/.cargo/git/*", "effect": "allow" },
     { "action": "external_directory", "resource": "~/.local/share/opencode/tool-output/*", "effect": "allow" },
     { "action": "external_directory", "resource": "~/.ssh/*", "effect": "deny" },
     { "action": "external_directory", "resource": "~/.gnupg/*", "effect": "deny" },

@@ -7,28 +7,6 @@
     "pr": ""
   },
   "permissions": {
-    "allow": [
-      "Bash(git status *)",
-      "Bash(git diff *)",
-      "Bash(git log *)",
-      "Bash(git show *)",
-      "Bash(git blame *)",
-      "Bash(git branch)",
-      "Bash(cargo build *)",
-      "Bash(cargo check *)",
-      "Bash(cargo test *)",
-      "Bash(cargo clippy *)",
-      "Bash(cargo fmt *)",
-      "Bash(cmake *)",
-      "Bash(ninja *)",
-      "Bash(make *)",
-      "Bash(ctest *)",
-      "Bash(clang-format *)",
-      "Bash(clang-tidy *)",
-      "Bash(curl *)",
-      "Bash(wget *)",
-      "Bash(rm *)"
-    ],
     "deny": [
       "Read(*.env)",
       "Read(*.env.*)",
@@ -58,7 +36,8 @@
       "Bash(git clean *)",
       "Bash(cargo add *)",
       "Bash(sudo *)",
-      "Bash(dnf *)"
+      "Bash(dnf *)",
+      "Bash(brew *)"
     ],
     "defaultMode": "auto"
   },
